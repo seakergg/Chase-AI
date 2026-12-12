@@ -23,7 +23,7 @@ class LlamaCppEngine : LocalInferenceEngine {
         private set
 
     private external fun nativeLoad(modelPath: String, contextSize: Int, threads: Int): String
-    private external fun nativeGenerate(prompt: String, historyRoles: Array<String>, historyContents: Array<String>, callback: NativeTokenCallback, maxTokens: Int): String
+    private external fun nativeGenerate(prompt: String, systemInstruction: String, historyRoles: Array<String>, historyContents: Array<String>, callback: NativeTokenCallback, maxTokens: Int): String
     private external fun nativeCancel()
     private external fun nativeUnload()
 
@@ -35,7 +35,7 @@ class LlamaCppEngine : LocalInferenceEngine {
         isReady = true
     }
 
-    override suspend fun generate(prompt: String, history: List<ChatMessage>, onToken: (String) -> Unit): String = withContext(Dispatchers.IO) {
+    override suspend fun generate(prompt: String, history: List<ChatMessage>, systemInstruction: String, onToken: (String) -> Unit): String = withContext(Dispatchers.IO) {
         check(isReady) { "Előbb tölts be egy GGUF modellt." }
         require(prompt.isNotBlank()) { "Az üzenet nem lehet üres." }
         // Keep a compact, chronological transcript within the small on-device context.
@@ -48,7 +48,7 @@ class LlamaCppEngine : LocalInferenceEngine {
         }.asReversed()
         val roles = boundedMessages.map { if (it.fromUser) "user" else "assistant" }.toTypedArray()
         val contents = boundedMessages.map { it.text }.toTypedArray()
-        nativeGenerate(prompt, roles, contents, NativeTokenCallback(onToken), 384)
+        nativeGenerate(prompt, systemInstruction.take(6000), roles, contents, NativeTokenCallback(onToken), 384)
     }
 
     fun cancel() {
