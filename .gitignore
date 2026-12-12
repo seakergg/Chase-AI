@@ -1,0 +1,7 @@
+node_modules/
+dist/
+site/voice-native.bundle.js
+android/.gradle/
+android/app/build/
+.DS_Store
+*.log
