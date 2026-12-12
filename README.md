@@ -41,3 +41,8 @@ CHASE must request permissions when needed, keep credentials out of source contr
 This is a browser prototype, not yet a signed/installable Android release or finished desktop app. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and native speech recognition require real-device verification.
 
 - Optional, user-triggered Hungarian speech playback for assistant replies when the browser exposes the Web Speech synthesis API. Playback never starts automatically and can be stopped from the same message control.
+
+
+## Android debug build
+
+Every push to `main` and every manual run of the **CHASE Android debug APK** workflow generates a Capacitor Android project, synchronizes the native plugins, compiles a debug APK, and uploads it as the `chase-android-debug` workflow artifact. The APK is an unsigned development build, not a Play Store release. Install and test it on a physical Android device before treating microphone, speech output, and Bluetooth routing as verified.
