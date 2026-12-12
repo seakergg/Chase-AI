@@ -19,7 +19,7 @@ class LlamaCppEngine : LocalInferenceEngine {
         private set
 
     private external fun nativeLoad(modelPath: String, contextSize: Int, threads: Int): String
-    private external fun nativeGenerate(prompt: String, maxTokens: Int): String
+    private external fun nativeGenerate(prompt: String, historyRoles: Array<String>, historyContents: Array<String>, maxTokens: Int): String
     private external fun nativeCancel()
     private external fun nativeUnload()
 
@@ -31,10 +31,13 @@ class LlamaCppEngine : LocalInferenceEngine {
         isReady = true
     }
 
-    override suspend fun generate(prompt: String): String = withContext(Dispatchers.IO) {
+    override suspend fun generate(prompt: String, history: List<ChatMessage>): String = withContext(Dispatchers.IO) {
         check(isReady) { "Előbb tölts be egy GGUF modellt." }
         require(prompt.isNotBlank()) { "Az üzenet nem lehet üres." }
-        nativeGenerate(prompt, 384)
+        val contextMessages = history.takeLast(12)
+        val roles = contextMessages.map { if (it.fromUser) "user" else "assistant" }.toTypedArray()
+        val contents = contextMessages.map { it.text.takeLast(2000) }.toTypedArray()
+        nativeGenerate(prompt, roles, contents, 384)
     }
 
     fun cancel() {
