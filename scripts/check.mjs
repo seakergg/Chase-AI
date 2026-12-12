@@ -17,7 +17,7 @@ for (let i = 0; i < scripts.length; i++) {
     process.exitCode = 1;
   }
 }
-for (const file of ['site/voice-native.js', 'scripts/build-voice.mjs']) {
+for (const file of ['site/voice-native.js', 'site/tts-native.js', 'scripts/build-voice.mjs']) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
     console.error(file + ': ' + (result.stderr || 'Syntax check failed'));
