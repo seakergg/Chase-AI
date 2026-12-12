@@ -24,6 +24,41 @@ static void throw_java(JNIEnv *env, const char *message) {
     if (type) env->ThrowNew(type, message);
 }
 
+static std::string jstring_to_utf8(JNIEnv *env, jstring value) {
+    if (!value) return {};
+    const jsize length = env->GetStringLength(value);
+    const jchar *chars = env->GetStringChars(value, nullptr);
+    if (!chars) return {};
+    std::string result;
+    result.reserve(static_cast<size_t>(length) * 3);
+    for (jsize i = 0; i < length; ++i) {
+        uint32_t cp = chars[i];
+        if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < length) {
+            const uint32_t low = chars[i + 1];
+            if (low >= 0xDC00 && low <= 0xDFFF) {
+                cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                ++i;
+            }
+        }
+        if (cp <= 0x7F) result.push_back(static_cast<char>(cp));
+        else if (cp <= 0x7FF) {
+            result.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+            result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        } else if (cp <= 0xFFFF) {
+            result.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+            result.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        } else {
+            result.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+            result.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        }
+    }
+    env->ReleaseStringChars(value, chars);
+    return result;
+}
+
 static size_t complete_utf8_prefix(const std::string &bytes) {
     size_t i = 0;
     while (i < bytes.size()) {
@@ -106,8 +141,8 @@ static bool decode_tokens(const std::vector<llama_token> &tokens, llama_pos star
 extern "C" JNIEXPORT jstring JNICALL
 Java_ai_chase_assistant_LlamaCppEngine_nativeLoad(JNIEnv *env, jobject, jstring jpath, jint context_size, jint requested_threads) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    const char *path = env->GetStringUTFChars(jpath, nullptr);
-    if (!path) return nullptr;
+    const std::string path = jstring_to_utf8(env, jpath);
+    if (path.empty()) return env->NewStringUTF("A modell elérési útja üres vagy nem olvasható.");
 
     if (g_context) { llama_free(g_context); g_context = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
@@ -119,8 +154,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeLoad(JNIEnv *env, jobject, jstring 
 
     llama_model_params model_params = llama_model_default_params();
     model_params.n_gpu_layers = 0; // CPU-safe baseline; GPU offload can be enabled per backend later.
-    g_model = llama_model_load_from_file(path, model_params);
-    env->ReleaseStringUTFChars(jpath, path);
+    g_model = llama_model_load_from_file(path.c_str(), model_params);
     if (!g_model) return env->NewStringUTF("A llama.cpp nem tudta betölteni a modellt. Ellenőrizd a modell architektúráját és a szabad memóriát.");
 
     const long online = sysconf(_SC_NPROCESSORS_ONLN);
@@ -149,10 +183,11 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
         throw_java(env, "Nincs betöltött helyi modell.");
         return nullptr;
     }
-    const char *prompt_chars = env->GetStringUTFChars(jprompt, nullptr);
-    if (!prompt_chars) return nullptr;
-    const std::string user_prompt(prompt_chars);
-    env->ReleaseStringUTFChars(jprompt, prompt_chars);
+    const std::string user_prompt = jstring_to_utf8(env, jprompt);
+    if (user_prompt.empty()) {
+        throw_java(env, "Az üzenet nem olvasható vagy üres.");
+        return nullptr;
+    }
 
     std::vector<std::string> history_roles;
     std::vector<std::string> history_contents;
@@ -166,17 +201,12 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
             auto role_value = static_cast<jstring>(env->GetObjectArrayElement(jhistory_roles, i));
             auto content_value = static_cast<jstring>(env->GetObjectArrayElement(jhistory_contents, i));
             if (!role_value || !content_value) continue;
-            const char *role_chars = env->GetStringUTFChars(role_value, nullptr);
-            const char *content_chars = env->GetStringUTFChars(content_value, nullptr);
-            if (role_chars && content_chars) {
-                const std::string role(role_chars);
-                if (role == "user" || role == "assistant") {
-                    history_roles.push_back(role);
-                    history_contents.emplace_back(content_chars);
-                }
+            const std::string role = jstring_to_utf8(env, role_value);
+            const std::string content = jstring_to_utf8(env, content_value);
+            if (role == "user" || role == "assistant") {
+                history_roles.push_back(role);
+                history_contents.push_back(content);
             }
-            if (role_chars) env->ReleaseStringUTFChars(role_value, role_chars);
-            if (content_chars) env->ReleaseStringUTFChars(content_value, content_chars);
             env->DeleteLocalRef(role_value);
             env->DeleteLocalRef(content_value);
         }
