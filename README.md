@@ -13,7 +13,7 @@ The first runnable browser prototype is in `site/index.html`. The product is nam
 - Provider choices: browser-local WebLLM, OpenAI API, and OpenAI-compatible endpoints (for example Ollama / LM Studio with CORS configured).
 - API keys are held only in page memory and are excluded from local storage and exports.
 - Remote request timeout and cancellation.
-- Explicit Hungarian voice dictation. In a Capacitor native build, the speech-recognition adapter requests permission after the user starts dictation. Recognized text is inserted into the composer and is never sent automatically.
+- Explicit Hungarian voice dictation and optional browser/native Android speech playback. In a Capacitor native build, the speech-recognition adapter requests permission after the user starts dictation. Recognized text is inserted into the composer and is never sent automatically.
 
 ## Development
 
