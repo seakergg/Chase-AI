@@ -46,6 +46,19 @@ for (const [label, required] of [
   }
 }
 
+// Browser dictation callbacks must ignore results from cancelled sessions.
+for (const [label, required] of [
+  ['session-aware browser dictation start', 'async function startBrowserVoice(session)'],
+  ['stale browser result guard', 'if(session!==voiceSessionId)return;'],
+  ['session-aware browser dictation call', 'startBrowserVoice(session)'],
+  ['immediate browser stop state reset', 'speechRecognition=null;try{recognition.stop()}catch{}setVoiceState(false)']
+]) {
+  if (!html.includes(required)) {
+    console.error('site/index.html is missing its ' + label + ' guard.');
+    process.exitCode = 1;
+  }
+}
+
 const tts = fs.readFileSync('site/tts-native.js', 'utf8');
 if (!tts.includes('currentRequest !== requestId') || !tts.includes('requestId++')) {
   console.error('site/tts-native.js is missing its speech cancellation guard.');
