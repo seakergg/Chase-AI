@@ -24,6 +24,27 @@ static void throw_java(JNIEnv *env, const char *message) {
     if (type) env->ThrowNew(type, message);
 }
 
+static size_t complete_utf8_prefix(const std::string &bytes) {
+    size_t i = 0;
+    while (i < bytes.size()) {
+        const unsigned char lead = static_cast<unsigned char>(bytes[i]);
+        size_t width = 0;
+        if (lead <= 0x7F) width = 1;
+        else if ((lead & 0xE0) == 0xC0) width = 2;
+        else if ((lead & 0xF0) == 0xE0) width = 3;
+        else if ((lead & 0xF8) == 0xF0) width = 4;
+        else { ++i; continue; }
+        if (i + width > bytes.size()) break;
+        bool valid = true;
+        for (size_t j = 1; j < width; ++j) {
+            if ((static_cast<unsigned char>(bytes[i + j]) & 0xC0) != 0x80) { valid = false; break; }
+        }
+        if (!valid) { ++i; continue; }
+        i += width;
+    }
+    return i;
+}
+
 static bool decode_tokens(const std::vector<llama_token> &tokens, llama_pos start) {
     if (!g_context || tokens.empty()) return false;
     const int32_t batch_limit = static_cast<int32_t>(llama_n_batch(g_context));
@@ -186,13 +207,6 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
         return nullptr;
     }
 
-    llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
-    llama_sampler *sampler = llama_sampler_chain_init(sampler_params);
-    llama_sampler_chain_add(sampler, llama_sampler_init_top_k(40));
-    llama_sampler_chain_add(sampler, llama_sampler_init_top_p(0.90f, 1));
-    llama_sampler_chain_add(sampler, llama_sampler_init_temp(0.75f));
-    llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
-
     jclass callback_class = callback ? env->GetObjectClass(callback) : nullptr;
     jmethodID on_token_method = callback_class ? env->GetMethodID(callback_class, "onToken", "(Ljava/lang/String;)V") : nullptr;
     if (!on_token_method) {
@@ -200,7 +214,19 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
         return nullptr;
     }
 
+    llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
+    llama_sampler *sampler = llama_sampler_chain_init(sampler_params);
+    if (!sampler) {
+        throw_java(env, "A mintavételező inicializálása sikertelen.");
+        return nullptr;
+    }
+    llama_sampler_chain_add(sampler, llama_sampler_init_top_k(40));
+    llama_sampler_chain_add(sampler, llama_sampler_init_top_p(0.90f, 1));
+    llama_sampler_chain_add(sampler, llama_sampler_init_temp(0.75f));
+    llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+
     std::string output;
+    std::string pending_utf8;
     llama_pos position = token_count;
     const int limit = std::max(1, std::min(1024, static_cast<int>(max_tokens)));
     for (int step = 0; step < limit && !g_cancel.load(); ++step) {
@@ -215,13 +241,20 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
             piece_size = llama_token_to_piece(vocab, token, piece.data(), static_cast<int32_t>(piece.size()), 0, false);
         }
         if (piece_size > 0) {
-            output.append(piece.data(), static_cast<size_t>(piece_size));
-            jstring chunk = env->NewStringUTF(std::string(piece.data(), static_cast<size_t>(piece_size)).c_str());
-            if (chunk) {
-                env->CallVoidMethod(callback, on_token_method, chunk);
-                env->DeleteLocalRef(chunk);
+            const std::string piece_bytes(piece.data(), static_cast<size_t>(piece_size));
+            output.append(piece_bytes);
+            pending_utf8.append(piece_bytes);
+            const size_t safe_length = complete_utf8_prefix(pending_utf8);
+            if (safe_length > 0) {
+                const std::string safe_chunk = pending_utf8.substr(0, safe_length);
+                pending_utf8.erase(0, safe_length);
+                jstring chunk = env->NewStringUTF(safe_chunk.c_str());
+                if (chunk) {
+                    env->CallVoidMethod(callback, on_token_method, chunk);
+                    env->DeleteLocalRef(chunk);
+                }
+                if (env->ExceptionCheck()) break;
             }
-            if (env->ExceptionCheck()) break;
         }
 
         if (position + 1 >= static_cast<llama_pos>(llama_n_ctx(g_context))) break;
@@ -229,7 +262,15 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
         if (!decode_tokens(next, position)) break;
         ++position;
     }
+    if (!env->ExceptionCheck() && !pending_utf8.empty()) {
+        jstring final_chunk = env->NewStringUTF(pending_utf8.c_str());
+        if (final_chunk) {
+            env->CallVoidMethod(callback, on_token_method, final_chunk);
+            env->DeleteLocalRef(final_chunk);
+        }
+    }
     llama_sampler_free(sampler);
+    if (env->ExceptionCheck()) return nullptr;
     if (g_cancel.load()) output += "\n[Generálás megszakítva]";
     return env->NewStringUTF(output.c_str());
 }
