@@ -68,7 +68,7 @@ private class ChatHistoryStore(context: Context) {
 interface LocalInferenceEngine {
     val isReady: Boolean
     suspend fun load(modelPath: String)
-    suspend fun generate(prompt: String, history: List<ChatMessage>, onToken: (String) -> Unit): String
+    suspend fun generate(prompt: String, history: List<ChatMessage>, systemInstruction: String = "", onToken: (String) -> Unit): String
 }
 
 
@@ -200,6 +200,8 @@ private fun ChaseApp() {
     var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
     var showFiles by remember { mutableStateOf(false) }
     var showGitHub by remember { mutableStateOf(false) }
+    var showSkills by remember { mutableStateOf(false) }
+    var activeSkillId by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -265,8 +267,9 @@ private fun ChaseApp() {
                             },
                             enabled = messages.isNotEmpty() && !busy
                         ) { Text("Új chat") }
-                        TextButton(onClick = { showGitHub = !showGitHub; showFiles = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
-                        TextButton(onClick = { showFiles = !showFiles; showGitHub = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
+                        TextButton(onClick = { showGitHub = !showGitHub; showFiles = false; showSkills = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
+                        TextButton(onClick = { showFiles = !showFiles; showGitHub = false; showSkills = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
+                        TextButton(onClick = { showSkills = !showSkills; showGitHub = false; showFiles = false }) { Text(if (showSkills) "Chat" else "Skillek") }
                         if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
                     }
                 )
@@ -314,7 +317,8 @@ private fun ChaseApp() {
                                             val assistantIndex = messages.size
                                             messages.add(ChatMessage(false, ""))
                                             val mainHandler = Handler(Looper.getMainLooper())
-                                            val finalResponse = activeEngine.generate(text, priorMessages) { token ->
+                                            val systemInstruction = ChaseSkills.all.firstOrNull { it.id == activeSkillId }?.systemInstruction.orEmpty()
+                                            val finalResponse = activeEngine.generate(text, priorMessages, systemInstruction) { token ->
                                                 mainHandler.post {
                                                     if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
                                                         val current = messages[assistantIndex]
@@ -348,6 +352,11 @@ private fun ChaseApp() {
         ) { padding ->
             if (showGitHub) GitHubWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
             else if (showFiles) FileWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
+            else if (showSkills) SkillsScreen(Modifier.fillMaxSize().padding(padding), activeSkillId) { skillId ->
+                activeSkillId = skillId
+                showSkills = false
+                status = "Aktív skill: " + (ChaseSkills.all.firstOrNull { it.id == skillId }?.name ?: "Alapmód")
+            }
             else Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
