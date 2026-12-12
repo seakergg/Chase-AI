@@ -199,6 +199,8 @@ for (const [label, required] of [
   ['path traversal rejection', 'it != ".."'],
   ['workspace tree restriction', 'chase-file-workspace'],
   ['automatic backup directory', '.chase-backups'],
+  ['secret file restrictions', 'fileName.endsWith(".pem")'],
+  ['write preflight', 'val originalContents = mutableMapOf<String, ByteArray>()'],
   ['no command execution policy', 'Never request or emit deletions, shell commands'],
   ['apply only in programming mode', 'activeSkillId == "programming" && yoloMode']
 ]) {
@@ -212,9 +214,11 @@ for (const [label, required] of [
 const windowsProject = fs.readFileSync('windows-native/Chase.Windows.csproj', 'utf8');
 const windowsWorkflow = fs.readFileSync('.github/workflows/windows-build.yml', 'utf8');
 const windowsRuntime = fs.readFileSync('windows-native/Services/UnconfiguredAssistantRuntime.cs', 'utf8');
+const windowsApp = fs.readFileSync('windows-native/App.xaml', 'utf8');
 for (const [label, ok] of [
   ['.NET 8 Windows target', windowsProject.includes('net8.0-windows')],
   ['WPF native UI', windowsProject.includes('<UseWPF>true</UseWPF>')],
+  ['startup window is wired', windowsApp.includes('StartupUri="MainWindow.xaml"')],
   ['Windows CI runner', windowsWorkflow.includes('runs-on: windows-latest')],
   ['honest unconfigured runtime', windowsRuntime.includes('AI-motor még nincs csatlakoztatva')]
 ]) {
