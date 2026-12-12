@@ -39,3 +39,7 @@ The Programming skill can read up to four files explicitly selected with Android
 
 ### Saving generated code
 In Programming mode, assistant replies containing a fenced code block expose a save action. CHASE exports the first fenced block as UTF-8 through Android's `CreateDocument` flow, suggesting an extension based on the language tag. The user chooses the destination and filename; the feature does not overwrite existing files or execute generated code.
+
+
+### Opt-in YOLO mode
+The Programming screen includes an opt-in YOLO switch. When enabled, the model may return complete file replacements using CHASE_FILE path markers; the app applies only those marked files to the previously selected SAF workspace without per-file approval. Paths are relative and traversal is rejected. Each response is limited to five files and each file to 256 KB. Existing text files are backed up in the workspace's .chase-backups folder before overwrite. Binary files are rejected. This mode does not delete files, run shell commands or automatically commit to GitHub; GitHub commits retain their explicit confirmation dialog. Turn the switch off to return to the review-first workflow.
