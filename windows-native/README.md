@@ -10,6 +10,7 @@ Native Windows desktop client built with .NET 8 WPF.
 - API keys are encrypted with Windows DPAPI for the current Windows user and are not written in plaintext to the settings file.
 - Plain HTTP is accepted only for loopback/local Ollama endpoints; remote endpoints must use HTTPS.
 - Bounded conversation context (last 20 messages, 12,000 characters per message), request timeout and cancellation support.
+- Current conversation is restored between launches and saved locally under `%LocalAppData%\\CHASE\\chat-history.json` (last 300 messages). The history file is separate from provider credentials and is not cloud-synced.
 
 ## Build and run
 Install the .NET 8 SDK on Windows, then run:
