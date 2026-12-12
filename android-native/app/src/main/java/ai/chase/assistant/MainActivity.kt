@@ -479,7 +479,8 @@ YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit ea
 """ else ""
                                             val systemInstruction = baseInstruction + yoloInstruction
                                             val requestText = if (activeSkillId == "programming" && activeSkillProjectContext.isNotBlank()) {
-                                                "[CHASE_PROJECT_CONTEXT]\nThe following source files were explicitly selected by the user. Use them as read-only project context; propose changes as patches or complete replacement files, and never claim they were modified automatically.\n\n$activeSkillProjectContext\n\nUser request:\n$text"
+                                                val accessNote = if (yoloMode) "The selected source files are project context. If changes are needed, emit complete CHASE_FILE blocks for the user's chosen workspace." else "Use these as read-only project context; propose changes but do not claim they were applied."
+                                                "[CHASE_PROJECT_CONTEXT]\nThe following source files were explicitly selected by the user. " + accessNote + "\n\n$activeSkillProjectContext\n\nUser request:\n$text"
                                             } else text
                                             val finalResponse = activeEngine.generate(requestText, priorMessages, systemInstruction) { token ->
                                                 mainHandler.post {
