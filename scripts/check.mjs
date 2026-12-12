@@ -101,3 +101,28 @@ for (const [label, required] of [
     process.exitCode = 1;
   }
 }
+
+
+// Native GitHub workspace must keep credentials encrypted and commits explicit.
+const githubIntegration = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/GitHubIntegration.kt', 'utf8');
+for (const [label, required] of [
+  ['Android Keystore-backed AES key', 'KeyStore.getInstance("AndroidKeyStore")'],
+  ['authenticated AES-GCM token encryption', 'Cipher.getInstance("AES/GCM/NoPadding")'],
+  ['encrypted token persistence', 'cipher.doFinal(token.toByteArray(Charsets.UTF_8))'],
+  ['HTTPS GitHub API endpoint', 'https://api.github.com'],
+  ['authenticated GitHub API requests', 'Authorization", "Bearer " + token'],
+  ['contents write with current SHA', '.put("sha", file.sha)'],
+  ['branch-scoped commits', '.put("branch", repo.defaultBranch)'],
+  ['explicit commit confirmation', 'confirmCommit = true'],
+  ['commit confirmation dialog', 'Commit jóváhagyása']
+]) {
+  if (!githubIntegration.includes(required)) {
+    console.error('GitHub integration is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+const androidManifest = fs.readFileSync('android-native/app/src/main/AndroidManifest.xml', 'utf8');
+if (!androidManifest.includes('android.permission.INTERNET')) {
+  console.error('Android manifest is missing the Internet permission for GitHub HTTPS.');
+  process.exitCode = 1;
+}
