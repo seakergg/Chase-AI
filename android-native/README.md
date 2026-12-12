@@ -8,11 +8,11 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 - Model name and size persisted across app restarts.
 - Native chat transcript persisted locally between launches (last 200 messages; per-message text capped at 12,000 characters), with an explicit new-chat action.
 - Inference can be cancelled from the chat UI; the native decode loop checks the cancellation flag between prompt batches and generated tokens.
-- Recent conversation turns (up to 12 messages, bounded per message) are passed into the model chat template for multi-turn local conversations.
+- Recent conversation turns (up to 8 messages and 6,000 characters total) are passed into the model chat template for multi-turn local conversations.
 - Removing a model deletes only the app-private copy; the original user file is not deleted.
 - llama.cpp is fetched from the pinned upstream revision `bbad387cf9a58ed19722e3a14ea7bdf35331f067` during the Android CMake build; its GGML submodule is fetched with it.
 - JNI bridge for CPU model loading, chat-template formatting, prompt tokenization, token sampling and local text generation.
-- Generated token pieces are forwarded through a Kotlin callback to the Compose chat bubble as inference runs; cancellation remains available during streaming.
+- Generated token pieces are forwarded through a Kotlin callback to the Compose chat bubble as inference runs; the chat auto-scrolls during generation and cancellation remains available. JNI converts complete UTF-8 sequences to UTF-16 before invoking Kotlin, avoiding split multibyte characters.
 - Android supports arm64-v8a and x86_64 builds. The initial runtime uses a conservative 2,048-token context and up to four CPU threads.
 
 ## Runtime notes
