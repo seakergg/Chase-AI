@@ -341,7 +341,9 @@ for (const [label, ok] of [
   ['PDF text extraction', androidPdfReader.includes('PDFTextStripper') && androidPdfReader.includes('PDDocument.load')],
   ['long PDF reading chunking', androidMainActivity.includes('pdfText.chunked(2800)')],
   ['PDF reader dependency', androidGradle.includes('com.tom-roush:pdfbox-android:2.0.27.0')],
-  ['extended native response budget', androidEngine.includes('NativeTokenCallback(onToken), 1024)')]
+  ['extended native response budget', androidEngine.includes('NativeTokenCallback(onToken), 1024)')],
+  ['microphone speech recognition', androidMainActivity.includes('RecognizerIntent.ACTION_RECOGNIZE_SPEECH') && androidMainActivity.includes('microphonePermissionLauncher')],
+  ['exact count-to-1000 handling', androidMainActivity.includes('requestedCountLimit') && androidMainActivity.includes('joinToString(", ")')]
 ]) {
   if (!ok) {
     console.error('Android voice/PDF support is missing ' + label + '.');
