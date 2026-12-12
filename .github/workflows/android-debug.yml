@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: chase-android-{{ github.ref }}
+  group: chase-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
