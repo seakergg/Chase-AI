@@ -28,19 +28,18 @@ Serve the `site` directory over HTTPS or localhost and open the page. WebGPU and
 
 ## Roadmap
 1. Stabilize the conversation/provider runtime and add automated tests.
-2. Add native Android text-to-speech and robust voice-session handling.
-3. Build the Capacitor Android app and test it on real devices, including the Motorola Moto G15 and Bluetooth headset routing.
-4. Add permission-gated Android capabilities and user-confirmed actions.
-5. Add desktop packaging and cross-device sync.
-6. Integrate CHASE into SeakR AI only after the standalone application is stable and tested.
+2. Verify native Android speech recognition and text-to-speech on real devices, including cancellation, permissions, and Bluetooth audio routing.
+3. Add permission-gated Android capabilities and user-confirmed actions.
+4. Add desktop packaging and cross-device sync.
+5. Integrate CHASE into SeakR AI only after the standalone application is stable and tested.
 
 ## Security and honest capability boundaries
 CHASE must request permissions when needed, keep credentials out of source control, and wait for explicit operation results before reporting success. Destructive, financial, account-security, and message-sending actions require appropriate confirmation. It must not bypass OS security, silently collect private data, or claim literally unlimited access.
 
 ## Current limitations
-This is a browser prototype, not yet a signed/installable Android release or finished desktop app. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and native speech recognition require real-device verification.
+This is a browser prototype, not yet a signed/installable Android release or finished desktop app. Native Android speech-recognition and text-to-speech adapters are included, but they have not yet been verified on physical devices. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and speech behavior require real-device verification.
 
-- Optional, user-triggered Hungarian speech playback for assistant replies when the browser exposes the Web Speech synthesis API. Playback never starts automatically and can be stopped from the same message control.
+- Optional, user-triggered Hungarian speech playback for assistant replies through browser speech synthesis or the Capacitor Android text-to-speech adapter. Playback never starts automatically and can be stopped from the same message control.
 
 
 ## Android debug build
