@@ -36,6 +36,14 @@ data class ChatMessage(val fromUser: Boolean, val text: String)
 
 private data class CodeExportBlock(val extension: String, val source: String)
 
+private fun requestedCountLimit(text: String): Int? {
+    if (!Regex("(?i)számolj\\s+el").containsMatchIn(text)) return null
+    if (Regex("(?i)(ezerig|1000\\s*-?ig)").containsMatchIn(text)) return 1000
+    val number = Regex("(?i)(\\d{1,4})\\s*-?ig").find(text)?.groupValues?.get(1)?.toIntOrNull()
+    return number?.takeIf { it in 1..1000 }
+}
+
+
 private fun firstCodeExportBlock(text: String): CodeExportBlock? {
     val match = Regex("""```([A-Za-z0-9_+#.-]*)[ \t]*\r?\n([\s\S]*?)```""").find(text) ?: return null
     val language = match.groupValues[1].lowercase()
@@ -571,6 +579,19 @@ private fun ChaseApp() {
                                     generating = true
                                     scope.launch {
                                         try {
+                                            val countLimit = requestedCountLimit(text)
+                                            if (countLimit != null) {
+                                                val countText = (1..countLimit).joinToString(", ")
+                                                messages.add(ChatMessage(false, countText))
+                                                if (voiceMode && ttsReady) {
+                                                    tts.stop()
+                                                    countText.chunked(180).forEachIndexed { index, part ->
+                                                        tts.speak(part, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "chase-count-$index")
+                                                    }
+                                                }
+                                                status = "Számlálás kész: 1-től $countLimit-ig, kihagyás nélkül."
+                                                return@launch
+                                            }
                                             val activeEngine = engine
                                                 ?: throw IllegalStateException("A natív AI-motor nem tölthető be.")
                                             if (!activeEngine.isReady) throw IllegalStateException("Nincs betöltött helyi modell. Válassz egy érvényes GGUF-fájlt.")
