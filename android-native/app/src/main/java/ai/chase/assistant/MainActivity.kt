@@ -199,6 +199,7 @@ private fun ChaseApp() {
     var generating by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
     var showFiles by remember { mutableStateOf(false) }
+    var showGitHub by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -264,7 +265,8 @@ private fun ChaseApp() {
                             },
                             enabled = messages.isNotEmpty() && !busy
                         ) { Text("Új chat") }
-                        TextButton(onClick = { showFiles = !showFiles }) { Text(if (showFiles) "Chat" else "Fájlok") }
+                        TextButton(onClick = { showGitHub = !showGitHub; showFiles = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
+                        TextButton(onClick = { showFiles = !showFiles; showGitHub = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
                         if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
                     }
                 )
@@ -344,7 +346,8 @@ private fun ChaseApp() {
                 }
             }
         ) { padding ->
-            if (showFiles) FileWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
+            if (showGitHub) GitHubWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
+            else if (showFiles) FileWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
             else Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
