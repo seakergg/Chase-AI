@@ -15,6 +15,9 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 - Generated token pieces are forwarded through a Kotlin callback to the Compose chat bubble as inference runs; the chat auto-scrolls during generation and cancellation remains available. JNI converts complete UTF-8 sequences to UTF-16 before invoking Kotlin, avoiding split multibyte characters.
 - Android supports arm64-v8a and x86_64 builds. The initial runtime uses a conservative 2,048-token context and up to four CPU threads.
 
+- Android file workspace uses the Storage Access Framework for user-selected folders; it supports browsing, creating, editing and deleting text files within the granted tree.
+- GitHub workspace supports fine-grained personal access tokens, repository listing, folder browsing, text-file editing and explicit commit confirmation to the selected repository's default branch. Tokens are encrypted with an AES-GCM key held by Android Keystore; they are not written to source files or logs. Use the minimum repository permissions: Metadata read-only and Contents read/write. OAuth/device-flow sign-in and branch creation are not implemented yet.
+
 ## Runtime notes
 - This is the first functional JNI inference integration; it must still pass the Android CI build and be tested on physical devices before being called release-ready.
 - The initial backend uses CPU inference. GPU offload and hardware-specific memory tuning are subsequent stages. Token streaming is implemented but still requires Android CI and physical-device validation.
