@@ -38,9 +38,16 @@ class LlamaCppEngine : LocalInferenceEngine {
     override suspend fun generate(prompt: String, history: List<ChatMessage>, onToken: (String) -> Unit): String = withContext(Dispatchers.IO) {
         check(isReady) { "Előbb tölts be egy GGUF modellt." }
         require(prompt.isNotBlank()) { "Az üzenet nem lehet üres." }
-        val contextMessages = history.takeLast(12)
-        val roles = contextMessages.map { if (it.fromUser) "user" else "assistant" }.toTypedArray()
-        val contents = contextMessages.map { it.text.takeLast(2000) }.toTypedArray()
+        // Keep a compact, chronological transcript within the small on-device context.
+        var remainingChars = 6000
+        val boundedMessages = history.asReversed().take(8).mapNotNull { message ->
+            if (remainingChars <= 0) return@mapNotNull null
+            val text = message.text.take(1200).take(remainingChars)
+            remainingChars -= text.length
+            if (text.isBlank()) null else message.copy(text = text)
+        }.asReversed()
+        val roles = boundedMessages.map { if (it.fromUser) "user" else "assistant" }.toTypedArray()
+        val contents = boundedMessages.map { it.text }.toTypedArray()
         nativeGenerate(prompt, roles, contents, NativeTokenCallback(onToken), 384)
     }
 
