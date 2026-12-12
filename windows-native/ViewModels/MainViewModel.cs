@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using System.Windows.Data;
 using Chase.Windows.Models;
 using Chase.Windows.Services;
 
@@ -14,6 +15,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private CancellationTokenSource? _generationCancellation;
     private ChatConversation? _currentConversation;
     private string _prompt = string.Empty;
+    private string _conversationSearch = string.Empty;
+    private string _renameTitle = string.Empty;
     private string _status = "Windows 11 · állítsd be a modellkapcsolatot a Modellbeállításokban";
     private bool _isBusy;
 
@@ -25,6 +28,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         CancelCommand = new RelayCommand(CancelGeneration, () => IsBusy);
         NewChatCommand = new RelayCommand(StartNewChat, () => !IsBusy);
         DeleteChatCommand = new RelayCommand(DeleteCurrentChat, () => !IsBusy && CurrentConversation is not null);
+        RenameChatCommand = new RelayCommand(RenameCurrentChat, () => !IsBusy && CurrentConversation is not null && !string.IsNullOrWhiteSpace(RenameTitle));
+        FilteredConversations = CollectionViewSource.GetDefaultView(Conversations);
+        FilteredConversations.Filter = FilterConversation;
         foreach (var conversation in ChatHistoryStore.Load()) Conversations.Add(conversation);
         if (Conversations.Count == 0)
         {
@@ -36,6 +42,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     public ObservableCollection<ChatConversation> Conversations { get; } = [];
+    public ICollectionView FilteredConversations { get; }
+    public ICommand RenameChatCommand { get; }
+    public string ConversationSearch
+    {
+        get => _conversationSearch;
+        set { if (_conversationSearch == value) return; _conversationSearch = value; OnPropertyChanged(); FilteredConversations.Refresh(); }
+    }
+    public string RenameTitle
+    {
+        get => _renameTitle;
+        set { if (_renameTitle == value) return; _renameTitle = value; OnPropertyChanged(); (RenameChatCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
+    }
     public ObservableCollection<ChatMessage> Messages => CurrentConversation?.Messages ?? [];
     public ICommand SendCommand { get; }
     public ICommand CancelCommand { get; }
@@ -51,6 +69,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(Messages));
             (DeleteChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            RenameTitle = value?.Title ?? string.Empty;
+            (RenameChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             if (value is not null) Status = value.Title;
         }
     }
@@ -76,7 +96,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
             (CancelCommand as RelayCommand)?.NotifyCanExecuteChanged();
             (NewChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             (DeleteChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (RenameChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
         }
+    }
+
+    private bool FilterConversation(object item)
+    {
+        if (item is not ChatConversation conversation) return false;
+        var query = ConversationSearch.Trim();
+        if (query.Length == 0) return true;
+        return conversation.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+            || conversation.Messages.Any(message => message.Content.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private void RenameCurrentChat()
+    {
+        if (IsBusy || CurrentConversation is null) return;
+        var title = RenameTitle.Trim();
+        if (title.Length == 0) return;
+        CurrentConversation.Title = title.Length > 60 ? title[..60] : title;
+        RenameTitle = CurrentConversation.Title;
+        Status = "Beszélgetés átnevezve";
+        FilteredConversations.Refresh();
+        PersistHistory();
     }
 
     private static ChatConversation CreateConversation(string title) => new(title, DateTimeOffset.Now);
