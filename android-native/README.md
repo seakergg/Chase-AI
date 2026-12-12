@@ -26,3 +26,8 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 
 ## Build
 The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Android SDK, NDK and CMake, builds the native APK and uploads it as an artifact.
+
+
+## Native skills
+- **Programozás:** selectable programming-specialist system instructions are passed into the local llama.cpp model for code writing, debugging, refactoring and project guidance. This first stage is prompt-driven; autonomous tool calls, multi-file edits and build/test execution by the model are not yet wired into the skill runtime.
+- **Képgenerálás:** the Skills screen calls `POST /v1/images/generations` using `gpt-image-2.6-flare`, displays the returned PNG and lets the user export it through Android's document picker. An authorized OpenAI API key must be entered for the current screen session; it is not persisted. Image API usage may incur charges. Do not embed keys in source code or commit them.
