@@ -170,3 +170,19 @@ if (!nativeEngine.includes('if (hasProjectContext) 1200 else 6000') || !nativeEn
   console.error('Programming project context is missing its reduced history budget.');
   process.exitCode = 1;
 }
+
+
+// Programming responses can be explicitly exported as user-chosen source files.
+const mainActivity = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
+for (const [label, required] of [
+  ['fenced code block extraction', 'firstCodeExportBlock'],
+  ['language-based extension mapping', '"kt", "kotlin" -> "kt"'],
+  ['Android document save picker', 'ActivityResultContracts.CreateDocument("text/plain")'],
+  ['explicit code export action', 'Kód mentése…'],
+  ['UTF-8 source export', 'code.source.toByteArray(Charsets.UTF_8)']
+]) {
+  if (!mainActivity.includes(required)) {
+    console.error('Programming code export is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
