@@ -10,6 +10,7 @@ namespace Chase.Windows.ViewModels;
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IAssistantRuntime _runtime;
+    private CancellationTokenSource? _generationCancellation;
     private string _prompt = string.Empty;
     private string _status = "Windows 11 · állítsd be a modellkapcsolatot a Modellbeállításokban";
     private bool _isBusy;
@@ -19,11 +20,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _runtime = runtime;
         SendCommand = new RelayCommand(async () => await SendAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(Prompt));
+        CancelCommand = new RelayCommand(CancelGeneration, () => IsBusy);
+        NewChatCommand = new RelayCommand(StartNewChat, () => !IsBusy);
         Messages.Add(new ChatMessage("assistant", "A CHASE Windows 11 felülete elindult. A Modellbeállításokban csatlakoztathatsz helyi Ollama- vagy LM Studio-szervert, illetve HTTPS-alapú OpenAI-kompatibilis szolgáltatót.", DateTimeOffset.Now));
     }
 
     public ObservableCollection<ChatMessage> Messages { get; } = [];
     public ICommand SendCommand { get; }
+    public ICommand CancelCommand { get; }
+    public ICommand NewChatCommand { get; }
     public string Prompt
     {
         get => _prompt;
@@ -37,7 +42,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsBusy
     {
         get => _isBusy;
-        private set { _isBusy = value; OnPropertyChanged(); (SendCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
+        private set
+        {
+            if (_isBusy == value) return;
+            _isBusy = value;
+            OnPropertyChanged();
+            (SendCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (CancelCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (NewChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
+        }
     }
 
     private async Task SendAsync()
@@ -47,19 +60,46 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Prompt = string.Empty;
         Messages.Add(new ChatMessage("user", text, DateTimeOffset.Now));
         IsBusy = true;
-        Status = "CHASE runtime állapotának ellenőrzése…";
+        _generationCancellation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        Status = "CHASE válasza készül…";
         try
         {
-            var response = await _runtime.GenerateAsync(text, Messages.ToArray(), CancellationToken.None);
+            var response = await _runtime.GenerateAsync(text, Messages.ToArray(), _generationCancellation.Token);
             Messages.Add(new ChatMessage("assistant", response, DateTimeOffset.Now));
-            Status = "Üzenet feldolgozva · Windows preview";
+            Status = "Válasz elkészült";
+        }
+        catch (OperationCanceledException)
+        {
+            Messages.Add(new ChatMessage("assistant", "A válaszgenerálás megszakítva.", DateTimeOffset.Now));
+            Status = "Generálás megszakítva";
         }
         catch (Exception error)
         {
             Messages.Add(new ChatMessage("assistant", "A kérés nem teljesült: " + error.Message, DateTimeOffset.Now));
             Status = "Hiba történt";
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            _generationCancellation?.Dispose();
+            _generationCancellation = null;
+            IsBusy = false;
+        }
+    }
+
+    private void CancelGeneration()
+    {
+        if (!IsBusy) return;
+        Status = "Megszakítás folyamatban…";
+        _generationCancellation?.Cancel();
+    }
+
+    private void StartNewChat()
+    {
+        if (IsBusy) return;
+        Messages.Clear();
+        Messages.Add(new ChatMessage("assistant", "Új beszélgetés indult. Miben segíthetek?", DateTimeOffset.Now));
+        Prompt = string.Empty;
+        Status = "Új beszélgetés";
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
