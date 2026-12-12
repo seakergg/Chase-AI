@@ -64,7 +64,7 @@ private class ChatHistoryStore(context: Context) {
 interface LocalInferenceEngine {
     val isReady: Boolean
     suspend fun load(modelPath: String)
-    suspend fun generate(prompt: String): String
+    suspend fun generate(prompt: String, history: List<ChatMessage>): String
 }
 
 
@@ -300,7 +300,8 @@ private fun ChaseApp() {
                                             val activeEngine = engine
                                                 ?: throw IllegalStateException("A natív AI-motor nem tölthető be.")
                                             if (!activeEngine.isReady) throw IllegalStateException("Nincs betöltött helyi modell. Válassz egy érvényes GGUF-fájlt.")
-                                            messages.add(ChatMessage(false, activeEngine.generate(text)))
+                                            val priorMessages = messages.dropLast(1).toList()
+                                            messages.add(ChatMessage(false, activeEngine.generate(text, priorMessages)))
                                         } catch (error: Exception) {
                                             status = error.message ?: "A helyi modell nem érhető el."
                                             messages.add(ChatMessage(false, "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"))
