@@ -159,7 +159,7 @@ for (const [label, required] of [
   ['bounded project context size', 'var remaining = 4000'],
   ['binary-file rejection', "content.contains('\\u0000')"],
   ['project context is marked in the request', '[CHASE_PROJECT_CONTEXT]'],
-  ['read-only project context promise', 'never claim they were modified automatically']
+  ['read-only project context promise', 'do not claim they were applied.']
 ]) {
   if (!skillSource.includes(required) && !fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8').includes(required)) {
     console.error('Programming skill is missing ' + label + '.');
@@ -169,4 +169,61 @@ for (const [label, required] of [
 if (!nativeEngine.includes('if (hasProjectContext) 1200 else 6000') || !nativeEngine.includes('take(if (hasProjectContext) 4 else 8)')) {
   console.error('Programming project context is missing its reduced history budget.');
   process.exitCode = 1;
+}
+
+
+// Programming responses can be explicitly exported as user-chosen source files.
+const mainActivity = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
+for (const [label, required] of [
+  ['fenced code block extraction', 'firstCodeExportBlock'],
+  ['language-based extension mapping', '"kt", "kotlin" -> "kt"'],
+  ['Android document save picker', 'ActivityResultContracts.CreateDocument("text/plain")'],
+  ['explicit code export action', 'Kód mentése…'],
+  ['UTF-8 source export', 'code.source.toByteArray(Charsets.UTF_8)']
+]) {
+  if (!mainActivity.includes(required)) {
+    console.error('Programming code export is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
+
+// YOLO mode must remain explicitly opt-in and confined to the selected workspace.
+const androidMain = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
+for (const [label, required] of [
+  ['persisted explicit YOLO toggle', 'getSharedPreferences("chase-yolo"'],
+  ['user-visible YOLO switch', 'Switch(checked = yoloMode'],
+  ['tagged file replacement parser', '<CHASE_FILE\\s+path='],
+  ['five-file limit', 'matches.size <= 5'],
+  ['per-file size limit', '262144'],
+  ['path traversal rejection', 'it != ".."'],
+  ['workspace tree restriction', 'chase-file-workspace'],
+  ['automatic backup directory', '.chase-backups'],
+  ['secret file restrictions', 'fileName.endsWith(".pem")'],
+  ['write preflight', 'val originalContents = mutableMapOf<String, ByteArray>()'],
+  ['no command execution policy', 'Never request or emit deletions, shell commands'],
+  ['apply only in programming mode', 'activeSkillId == "programming" && yoloMode']
+]) {
+  if (!androidMain.includes(required)) {
+    console.error('YOLO workspace guard is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
+// Windows 11 preview must remain a native .NET desktop target with a CI build.
+const windowsProject = fs.readFileSync('windows-native/Chase.Windows.csproj', 'utf8');
+const windowsWorkflow = fs.readFileSync('.github/workflows/windows-build.yml', 'utf8');
+const windowsRuntime = fs.readFileSync('windows-native/Services/UnconfiguredAssistantRuntime.cs', 'utf8');
+const windowsApp = fs.readFileSync('windows-native/App.xaml', 'utf8');
+for (const [label, ok] of [
+  ['.NET 8 Windows target', windowsProject.includes('net8.0-windows')],
+  ['WPF native UI', windowsProject.includes('<UseWPF>true</UseWPF>')],
+  ['startup window is wired', windowsApp.includes('StartupUri="MainWindow.xaml"')],
+  ['Windows CI runner', windowsWorkflow.includes('runs-on: windows-latest')],
+  ['honest unconfigured runtime', windowsRuntime.includes('AI-motor még nincs csatlakoztatva')]
+]) {
+  if (!ok) {
+    console.error('Windows preview is missing ' + label + '.');
+    process.exitCode = 1;
+  }
 }

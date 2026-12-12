@@ -7,3 +7,22 @@ android/app/build/
 *.log
 
 site/tts-native.bundle.js
+
+# Android / Gradle native project
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+
+# Windows / .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Secrets
+.env
+.env.*
+!.env.example

@@ -31,3 +31,10 @@ SeakR integration should remain a thin optional layer: reuse CHASE runtime packa
 
 ## Skills
 Skills are modular capabilities with a stable ID, user-facing description and bounded system instruction. The first Android skills are programming assistance (prompt injection into the selected local model) and image generation (an explicit OpenAI Images API adapter). Provider credentials remain user-supplied and ephemeral. A future tool-capable skill runtime should expose typed tools with permission checks, confirmation policy, cancellation and structured results rather than pretending that prompt instructions alone can edit files or run commands.
+
+
+## Opt-in autonomous workspace edits
+The Android programming skill may expose an explicit YOLO toggle. When enabled, the assistant can apply only complete, tagged text-file replacements inside the user-selected Storage Access Framework workspace. The writer validates relative paths, blocks traversal and binary content, limits each response to five files and 256 KB per file, and stores backups under .chase-backups before overwriting. It never deletes files, runs shell commands, changes credentials, publishes messages, or commits to GitHub. GitHub commits and other consequential actions retain their separate confirmation flow. Users can disable YOLO at any time.
+
+## Windows 11 client
+The first Windows client lives in windows-native/ as a .NET 8 WPF desktop shell. It depends on the shared assistant-runtime contract rather than duplicating model orchestration. The current shell deliberately reports that inference is not connected; Windows local GGUF inference, secure credential storage and workspace tools are subsequent stages.

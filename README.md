@@ -55,3 +55,14 @@ The Android **Skillek** screen currently includes a programming mode that inject
 
 ### Programming skill project context
 The native programming skill can now attach up to four text files selected through Android's document picker. Their combined context is capped at 4,000 characters, binary files are rejected, and file contents stay on-device for the local model request. The attached files are read-only context: this stage does not silently edit or overwrite them. The programming response can propose patches or replacement code for review.
+
+
+### Saving generated code
+When Programming mode is active, assistant messages containing a fenced code block show a **Kód mentése…** action. It exports the first code block through Android's document picker, using a file extension inferred from its language tag. The user chooses the destination and filename; no existing file is overwritten automatically.
+
+
+## Windows 11 preview
+A first native Windows 11 desktop shell is being developed in windows-native/ using .NET 8 WPF. It has a separated assistant-runtime interface and a Windows CI build; local inference and Windows workspace integration are not connected yet. See windows-native/README.md for the current scope.
+
+## Android YOLO mode
+The programming skill is gaining an opt-in YOLO mode for automatic changes in a user-selected workspace. It is intentionally limited to tagged text-file replacements with backups; it does not execute commands, delete files or bypass the separate GitHub commit confirmation.

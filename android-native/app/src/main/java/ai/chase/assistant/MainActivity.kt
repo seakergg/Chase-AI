@@ -29,6 +29,159 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class ChatMessage(val fromUser: Boolean, val text: String)
+
+private data class CodeExportBlock(val extension: String, val source: String)
+
+private fun firstCodeExportBlock(text: String): CodeExportBlock? {
+    val match = Regex("""```([A-Za-z0-9_+#.-]*)[ \t]*\r?\n([\s\S]*?)```""").find(text) ?: return null
+    val language = match.groupValues[1].lowercase()
+    val extension = when (language) {
+        "kt", "kotlin" -> "kt"
+        "java" -> "java"
+        "py", "python" -> "py"
+        "js", "javascript", "jsx" -> "js"
+        "ts", "typescript", "tsx" -> "ts"
+        "dart" -> "dart"
+        "html" -> "html"
+        "css" -> "css"
+        "json" -> "json"
+        "xml" -> "xml"
+        "yaml", "yml" -> "yml"
+        "sql" -> "sql"
+        "sh", "bash" -> "sh"
+        "c" -> "c"
+        "cpp", "c++" -> "cpp"
+        "cs", "csharp" -> "cs"
+        "go" -> "go"
+        "rs", "rust" -> "rs"
+        "diff", "patch" -> "patch"
+        else -> "txt"
+    }
+    val source = match.groupValues[2].trimEnd()
+    return source.takeIf { it.isNotBlank() }?.let { CodeExportBlock(extension, it) }
+}
+
+
+private data class YoloFileChange(val path: String, val content: String)
+
+private fun parseYoloFileChanges(response: String): List<YoloFileChange> {
+    val pattern = Regex("""<CHASE_FILE\s+path="([^"]+)">\r?\n([\s\S]*?)</CHASE_FILE>""")
+    val matches = pattern.findAll(response).toList()
+    require(matches.size <= 5) { "YOLO módban egyszerre legfeljebb 5 fájl módosítható." }
+    val changes = matches.map { match ->
+        val path = match.groupValues[1].trim()
+        val content = match.groupValues[2].trimEnd('\r', '\n')
+        require(path.isNotBlank() && path.length <= 180) { "Érvénytelen fájlútvonal." }
+        require(!path.startsWith("/") && !path.contains('\\') && !path.contains(':') && !path.contains('\u0000')) {
+            "Csak relatív, a munkamappán belüli fájlútvonal engedélyezett."
+        }
+        val parts = path.split('/')
+        val fileName = parts.last().lowercase()
+        require(parts.all { it.isNotBlank() && it != "." && it != ".." } && parts.none { it == ".chase-backups" || it == ".git" }) {
+            "A fájlútvonal kilépne a munkamappából vagy védett mappát érintene."
+        }
+        require(fileName != ".env" && !fileName.startsWith(".env.") &&
+            !fileName.endsWith(".pem") && !fileName.endsWith(".key") &&
+            !fileName.endsWith(".p12") && !fileName.endsWith(".jks") &&
+            !fileName.endsWith(".keystore") && fileName != "id_rsa") {
+            "A YOLO mód nem módosíthat titok- vagy kulcsfájlokat."
+        }
+        require(content.toByteArray(Charsets.UTF_8).size <= 262144) { "Egy fájl legfeljebb 256 KB lehet." }
+        require(!content.contains('\u0000')) { "Bináris fájl nem írható YOLO módban." }
+        YoloFileChange(path, content)
+    }
+    require(matches.map { it.groupValues[1].trim() }.distinct().size == matches.size) {
+        "Ugyanaz a fájl többször szerepel a módosítási listában."
+    }
+    return changes
+}
+
+private fun applyYoloFileChanges(context: Context, changes: List<YoloFileChange>): String {
+    if (changes.isEmpty()) return "Nincs alkalmazható CHASE_FILE módosítás a válaszban."
+    val rootUri = context.getSharedPreferences("chase-file-workspace", Context.MODE_PRIVATE)
+        .getString("tree_uri", null)?.let(Uri::parse)
+        ?: throw IllegalStateException("YOLO módhoz előbb válassz munkamappát a Fájlok menüben.")
+    val root = DocumentFile.fromTreeUri(context, rootUri)
+        ?: throw IllegalStateException("A kiválasztott munkamappa már nem érhető el.")
+    require(root.canWrite()) { "A kiválasztott munkamappa nem írható." }
+    val resolver = context.contentResolver
+    val originalContents = mutableMapOf<String, ByteArray>()
+    for (change in changes) {
+        val parts = change.path.split('/')
+        var existingParent: DocumentFile? = root
+        for (segment in parts.dropLast(1)) {
+            val next = existingParent?.findFile(segment)
+            if (next == null) existingParent = null else {
+                require(next.isDirectory) { "Az útvonal egyik eleme nem mappa: " + segment }
+                existingParent = next
+            }
+        }
+        val existingFile = existingParent?.findFile(parts.last())
+        require(existingFile == null || existingFile.isFile) { "A célútvonal nem fájl: " + change.path }
+        if (existingFile != null) {
+            val bytes = resolver.openInputStream(existingFile.uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("A meglévő fájl nem olvasható: " + change.path)
+            require(bytes.size <= 262144) { "A meglévő fájl túl nagy a biztonságos automatikus mentéshez: " + change.path }
+            require(!bytes.contains(0.toByte())) { "A meglévő fájl bináris, ezért nem írjuk felül: " + change.path }
+            originalContents[change.path] = bytes
+        }
+    }
+    val backupFolder = root.findFile(".chase-backups") ?: root.createDirectory(".chase-backups")
+        ?: throw IllegalStateException("A biztonsági mentések mappája nem hozható létre.")
+    require(backupFolder.isDirectory) { "A .chase-backups elem nem mappa." }
+
+    var createdCount = 0
+    var updatedCount = 0
+    val backupNames = mutableListOf<String>()
+    for (change in changes) {
+        val parts = change.path.split('/')
+        var parent = root
+        for (segment in parts.dropLast(1)) {
+            val existingDirectory = parent.findFile(segment)
+            parent = existingDirectory ?: parent.createDirectory(segment)
+                ?: throw IllegalStateException("A mappa nem hozható létre: " + segment)
+            require(parent.isDirectory) { "Az útvonal egyik eleme nem mappa: " + segment }
+        }
+        val name = parts.last()
+        val existing = parent.findFile(name)
+        require(existing == null || existing.isFile) { "A célútvonal nem fájl: " + change.path }
+        val originalBytes = originalContents[change.path]
+        var backup: DocumentFile? = null
+        if (existing != null && originalBytes != null) {
+            val backupName = System.currentTimeMillis().toString() + "-" + backupNames.size + "-" + name + ".bak"
+            backup = backupFolder.createFile("application/octet-stream", backupName)
+                ?: throw IllegalStateException("Nem készíthető biztonsági mentés: " + change.path)
+            try {
+                resolver.openOutputStream(backup.uri, "wt")?.use { it.write(originalBytes) }
+                    ?: throw IllegalStateException("A biztonsági mentés nem írható: " + change.path)
+            } catch (error: Exception) {
+                backup.delete()
+                throw error
+            }
+            backupNames += backup.name ?: backupName
+        }
+        val target = existing ?: parent.createFile("text/plain", name)
+            ?: throw IllegalStateException("A fájl nem hozható létre: " + change.path)
+        try {
+            resolver.openOutputStream(target.uri, "wt")?.use {
+                it.write(change.content.toByteArray(Charsets.UTF_8))
+                it.flush()
+            } ?: throw IllegalStateException("A fájl nem írható: " + change.path)
+            if (existing == null) createdCount++ else updatedCount++
+        } catch (error: Exception) {
+            if (originalBytes != null) {
+                runCatching { resolver.openOutputStream(target.uri, "wt")?.use { it.write(originalBytes) } }
+            } else if (existing == null) {
+                runCatching { target.delete() }
+            }
+            throw error
+        }
+    }
+    val backupNote = if (backupNames.isEmpty()) "Új fájloknál nem kellett mentés." else
+        "Biztonsági mentések: .chase-backups/" + backupNames.joinToString()
+    return "YOLO mód: " + createdCount + " új és " + updatedCount + " meglévő fájl automatikusan frissítve. " + backupNote
+}
+
 data class LocalModel(val uri: Uri, val name: String, val sizeBytes: Long, val privatePath: String)
 
 private class ChatHistoryStore(context: Context) {
@@ -203,6 +356,8 @@ private fun ChaseApp() {
     var showSkills by remember { mutableStateOf(false) }
     var activeSkillId by remember { mutableStateOf("") }
     var activeSkillProjectContext by remember { mutableStateOf("") }
+    var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
+    var yoloMode by remember { mutableStateOf(context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -251,6 +406,26 @@ private fun ChaseApp() {
                 } finally {
                     busy = false
                 }
+            }
+        }
+    }
+
+
+    val codeExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val code = pendingCodeExport
+        pendingCodeExport = null
+        if (uri != null && code != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(code.source.toByteArray(Charsets.UTF_8))
+                        } ?: throw IllegalStateException("A célfájl nem nyitható meg.")
+                    }
+                }
+                status = result.fold({ "A kódfájl mentése sikerült." }, { it.message ?: "A kódfájl mentése nem sikerült." })
             }
         }
     }
@@ -319,9 +494,14 @@ private fun ChaseApp() {
                                             val assistantIndex = messages.size
                                             messages.add(ChatMessage(false, ""))
                                             val mainHandler = Handler(Looper.getMainLooper())
-                                            val systemInstruction = ChaseSkills.all.firstOrNull { it.id == activeSkillId }?.systemInstruction.orEmpty()
+                                            val baseInstruction = ChaseSkills.all.firstOrNull { it.id == activeSkillId }?.systemInstruction.orEmpty()
+                                            val yoloInstruction = if (activeSkillId == "programming" && yoloMode) """
+YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit each complete replacement as exactly <CHASE_FILE path="relative/path"> followed by the full UTF-8 text content and </CHASE_FILE>. Do not wrap these markers in a code fence. Never emit more than five files, each under 256 KB. Use only relative paths inside the selected workspace. Do not request approval for these tagged file writes. Never request or emit deletions, shell commands, scripts to execute, credential changes, secret/key files, .git paths, or GitHub commits. If the required source context is missing, ask for it instead of inventing files. Outside tagged blocks, explain what you changed.
+""" else ""
+                                            val systemInstruction = baseInstruction + yoloInstruction
                                             val requestText = if (activeSkillId == "programming" && activeSkillProjectContext.isNotBlank()) {
-                                                "[CHASE_PROJECT_CONTEXT]\nThe following source files were explicitly selected by the user. Use them as read-only project context; propose changes as patches or complete replacement files, and never claim they were modified automatically.\n\n$activeSkillProjectContext\n\nUser request:\n$text"
+                                                val accessNote = if (yoloMode) "The selected source files are project context. If changes are needed, emit complete CHASE_FILE blocks for the user's chosen workspace." else "Use these as read-only project context; propose changes but do not claim they were applied."
+                                                "[CHASE_PROJECT_CONTEXT]\nThe following source files were explicitly selected by the user. " + accessNote + "\n\n$activeSkillProjectContext\n\nUser request:\n$text"
                                             } else text
                                             val finalResponse = activeEngine.generate(requestText, priorMessages, systemInstruction) { token ->
                                                 mainHandler.post {
@@ -331,8 +511,18 @@ private fun ChaseApp() {
                                                     }
                                                 }
                                             }
+                                            var displayedResponse = finalResponse
+                                            if (activeSkillId == "programming" && yoloMode) {
+                                                val changes = parseYoloFileChanges(finalResponse)
+                                                if (changes.isNotEmpty()) {
+                                                    val applyResult = runCatching { withContext(Dispatchers.IO) { applyYoloFileChanges(context, changes) } }
+                                                        .fold({ it }, { "YOLO mód: a módosítások nem lettek alkalmazva. " + (it.message ?: "Ismeretlen hiba.") })
+                                                    status = applyResult
+                                                    displayedResponse += "\n\n" + applyResult
+                                                }
+                                            }
                                             if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
-                                                messages[assistantIndex] = ChatMessage(false, finalResponse)
+                                                messages[assistantIndex] = ChatMessage(false, displayedResponse)
                                             }
                                         } catch (error: Exception) {
                                             status = error.message ?: "A helyi modell nem érhető el."
@@ -368,6 +558,19 @@ private fun ChaseApp() {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(status, style = MaterialTheme.typography.bodySmall)
+                        if (activeSkillId == "programming") {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("YOLO mód", style = MaterialTheme.typography.titleSmall)
+                                    Text("A CHASE jóváhagyás nélkül alkalmazza a megjelölt fájlmódosításokat. Biztonsági mentést készít; nem töröl és nem futtat parancsokat.", style = MaterialTheme.typography.bodySmall)
+                                }
+                                Switch(checked = yoloMode, onCheckedChange = {
+                                    yoloMode = it
+                                    context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).edit().putBoolean("enabled", it).apply()
+                                    status = if (it) "YOLO mód bekapcsolva. Válassz munkamappát a Fájlok menüben." else "YOLO mód kikapcsolva."
+                                }, enabled = !busy)
+                            }
+                        }
                         selectedModel?.let { model ->
                             Spacer(Modifier.height(6.dp))
                             Text("Kiválasztott modell: ${model.name}", style = MaterialTheme.typography.labelMedium)
@@ -397,11 +600,21 @@ private fun ChaseApp() {
                                 shape = MaterialTheme.shapes.large,
                                 modifier = Modifier.widthIn(max = 320.dp)
                             ) {
-                                Text(
-                                    message.text,
-                                    modifier = Modifier.padding(12.dp),
-                                    color = if (message.fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(
+                                        message.text,
+                                        color = if (message.fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (!message.fromUser && activeSkillId == "programming") {
+                                        val codeBlock = remember(message.text) { firstCodeExportBlock(message.text) }
+                                        if (codeBlock != null) {
+                                            TextButton(onClick = {
+                                                pendingCodeExport = codeBlock
+                                                codeExportLauncher.launch("chase-code.${codeBlock.extension}")
+                                            }) { Text("Kód mentése…") }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

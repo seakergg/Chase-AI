@@ -70,6 +70,7 @@ object ChaseSkills {
             Preserve existing working behavior; do not silently remove features. Never claim code was run, files changed, or tests passed
             unless the corresponding tool actually did so. For project edits, ask for or use the relevant files and show precise patches.
             Explain security implications and avoid embedding credentials or secrets in source code.
+            When the user requests a complete source file, state its suggested filename outside the code and provide that file in one complete fenced code block with a language tag. Keep commentary outside the block; the app's save action exports the first fenced block only. Do not label partial snippets as complete files.
         """.trimIndent()
     )
 
