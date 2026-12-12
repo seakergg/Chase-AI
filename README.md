@@ -46,3 +46,8 @@ The Android project is now a native Kotlin + Jetpack Compose application shell. 
 ## Android debug build
 
 Every push to `main` and every manual run of the **CHASE native Android debug APK** workflow compiles the Kotlin + Jetpack Compose application in `android-native/` and uploads it as the `chase-android-debug` workflow artifact. The APK is an unsigned development build, not a Play Store release. Install and test it on a physical Android device before treating microphone, speech output, and Bluetooth routing as verified.
+
+
+## Native skills
+
+The Android **Skillek** screen currently includes a programming mode that injects specialist instructions into the local model's system message, plus image generation through the OpenAI Images API (`gpt-image-2.6-flare`). Image generation requires an API key supplied by the user at runtime; CHASE keeps it only in screen memory and does not persist it. API use may incur charges. Generated PNGs can be exported through Android's document picker. The programming skill currently guides code generation, review and debugging; autonomous multi-file editing and build/test execution by the model are follow-up work.
