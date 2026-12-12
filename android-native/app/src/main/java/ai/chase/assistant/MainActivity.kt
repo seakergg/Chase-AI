@@ -76,8 +76,15 @@ private fun parseYoloFileChanges(response: String): List<YoloFileChange> {
             "Csak relatív, a munkamappán belüli fájlútvonal engedélyezett."
         }
         val parts = path.split('/')
-        require(parts.all { it.isNotBlank() && it != "." && it != ".." } && parts.none { it == ".chase-backups" }) {
-            "A fájlútvonal kilépne a munkamappából vagy a biztonsági mentések mappáját érintené."
+        val fileName = parts.last().lowercase()
+        require(parts.all { it.isNotBlank() && it != "." && it != ".." } && parts.none { it == ".chase-backups" || it == ".git" }) {
+            "A fájlútvonal kilépne a munkamappából vagy védett mappát érintene."
+        }
+        require(fileName != ".env" && !fileName.startsWith(".env.") &&
+            !fileName.endsWith(".pem") && !fileName.endsWith(".key") &&
+            !fileName.endsWith(".p12") && !fileName.endsWith(".jks") &&
+            !fileName.endsWith(".keystore") && fileName != "id_rsa") {
+            "A YOLO mód nem módosíthat titok- vagy kulcsfájlokat."
         }
         require(content.toByteArray(Charsets.UTF_8).size <= 262144) { "Egy fájl legfeljebb 256 KB lehet." }
         require(!content.contains('\u0000')) { "Bináris fájl nem írható YOLO módban." }
@@ -98,6 +105,27 @@ private fun applyYoloFileChanges(context: Context, changes: List<YoloFileChange>
         ?: throw IllegalStateException("A kiválasztott munkamappa már nem érhető el.")
     require(root.canWrite()) { "A kiválasztott munkamappa nem írható." }
     val resolver = context.contentResolver
+    val originalContents = mutableMapOf<String, ByteArray>()
+    for (change in changes) {
+        val parts = change.path.split('/')
+        var existingParent: DocumentFile? = root
+        for (segment in parts.dropLast(1)) {
+            val next = existingParent?.findFile(segment)
+            if (next == null) existingParent = null else {
+                require(next.isDirectory) { "Az útvonal egyik eleme nem mappa: " + segment }
+                existingParent = next
+            }
+        }
+        val existingFile = existingParent?.findFile(parts.last())
+        require(existingFile == null || existingFile.isFile) { "A célútvonal nem fájl: " + change.path }
+        if (existingFile != null) {
+            val bytes = resolver.openInputStream(existingFile.uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("A meglévő fájl nem olvasható: " + change.path)
+            require(bytes.size <= 262144) { "A meglévő fájl túl nagy a biztonságos automatikus mentéshez: " + change.path }
+            require(!bytes.contains(0.toByte())) { "A meglévő fájl bináris, ezért nem írjuk felül: " + change.path }
+            originalContents[change.path] = bytes
+        }
+    }
     val backupFolder = root.findFile(".chase-backups") ?: root.createDirectory(".chase-backups")
         ?: throw IllegalStateException("A biztonsági mentések mappája nem hozható létre.")
     require(backupFolder.isDirectory) { "A .chase-backups elem nem mappa." }
@@ -117,14 +145,7 @@ private fun applyYoloFileChanges(context: Context, changes: List<YoloFileChange>
         val name = parts.last()
         val existing = parent.findFile(name)
         require(existing == null || existing.isFile) { "A célútvonal nem fájl: " + change.path }
-        val originalBytes = existing?.let { file ->
-            resolver.openInputStream(file.uri)?.use { input ->
-                val bytes = input.readBytes()
-                require(bytes.size <= 262144) { "A meglévő fájl túl nagy a biztonságos automatikus mentéshez: " + change.path }
-                require(!bytes.contains(0.toByte())) { "A meglévő fájl bináris, ezért nem írjuk felül: " + change.path }
-                bytes
-            } ?: throw IllegalStateException("A meglévő fájl nem olvasható: " + change.path)
-        }
+        val originalBytes = originalContents[change.path]
         var backup: DocumentFile? = null
         if (existing != null && originalBytes != null) {
             val backupName = System.currentTimeMillis().toString() + "-" + backupNames.size + "-" + name + ".bak"
