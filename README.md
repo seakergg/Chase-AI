@@ -38,3 +38,5 @@ NOVA must request permissions when needed, keep credentials out of source contro
 
 ## Current limitations
 This is a browser prototype, not yet a signed/installable Android release or finished desktop app. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and native speech recognition require real-device verification.
+
+- Optional, user-triggered Hungarian speech playback for assistant replies when the browser exposes the Web Speech synthesis API. Playback never starts automatically and can be stopped from the same message control.
