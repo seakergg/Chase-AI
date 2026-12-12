@@ -85,3 +85,19 @@ if (!html.includes('id="maxTokens"') || !html.includes('id="contextMessages"') |
 }
 
 if (!process.exitCode) console.log('CHASE JavaScript syntax checks passed.');
+
+// JNI strings must cross the Java/Kotlin boundary as real UTF-8, not modified UTF-8.
+const nativeJni = fs.readFileSync('android-native/app/src/main/cpp/llama_jni.cpp', 'utf8');
+for (const [label, required] of [
+  ['UTF-16 input decoder', 'static std::string jstring_to_utf8(JNIEnv *env, jstring value)'],
+  ['UTF-16 input access', 'env->GetStringChars(value, nullptr)'],
+  ['surrogate-pair decoding', '0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00)'],
+  ['model path UTF-8 conversion', 'llama_model_load_from_file(path.c_str(), model_params)'],
+  ['prompt UTF-8 conversion', 'const std::string user_prompt = jstring_to_utf8(env, jprompt)'],
+  ['history UTF-8 conversion', 'const std::string content = jstring_to_utf8(env, content_value)']
+]) {
+  if (!nativeJni.includes(required)) {
+    console.error('android-native JNI is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
