@@ -1,8 +1,13 @@
 package ai.chase.assistant
 
+import android.content.Context
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,27 +18,102 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ChatMessage(val fromUser: Boolean, val text: String)
+data class LocalModel(val uri: Uri, val name: String, val sizeBytes: Long)
 
 /**
  * Native inference boundary. The UI never pretends that a model is loaded.
- * A llama.cpp/ GGUF JNI backend will implement this interface in the next stage.
+ * A llama.cpp/GGUF JNI backend will implement this interface in the next stage.
  */
 interface LocalInferenceEngine {
     val isReady: Boolean
-    suspend fun load(modelPath: String)
+    suspend fun load(modelUri: Uri)
     suspend fun generate(prompt: String): String
 }
 
 class NotConfiguredInferenceEngine : LocalInferenceEngine {
     override val isReady = false
-    override suspend fun load(modelPath: String) {
+    override suspend fun load(modelUri: Uri) {
         throw IllegalStateException("A natív GGUF inference motor még nincs csatlakoztatva.")
     }
     override suspend fun generate(prompt: String): String {
-        throw IllegalStateException("Nincs betöltött helyi modell. A natív inference motor integrációja következik.")
+        throw IllegalStateException("Nincs betöltött helyi modell. A natív inference backend integrációja következik.")
+    }
+}
+
+private class ModelLibrary(context: Context) {
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("chase-model-library", Context.MODE_PRIVATE)
+
+    fun savedUri(): Uri? = prefs.getString("selected_model_uri", null)?.let(Uri::parse)
+
+    fun remember(uri: Uri, name: String, sizeBytes: Long) {
+        prefs.edit()
+            .putString("selected_model_uri", uri.toString())
+            .putString("selected_model_name", name)
+            .putLong("selected_model_size", sizeBytes)
+            .apply()
+    }
+
+    fun savedModel(): LocalModel? {
+        val uri = savedUri() ?: return null
+        val name = prefs.getString("selected_model_name", null) ?: return null
+        return LocalModel(uri, name, prefs.getLong("selected_model_size", 0L))
+    }
+
+    suspend fun inspectAndRemember(uri: Uri): LocalModel = withContext(Dispatchers.IO) {
+        val resolver = appContext.contentResolver
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: "Kiválasztott GGUF modell"
+
+        val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else 0L
+            } ?: 0L
+
+        val magic = resolver.openInputStream(uri)?.use { input ->
+            ByteArray(4).also { buffer ->
+                var offset = 0
+                while (offset < buffer.size) {
+                    val read = input.read(buffer, offset, buffer.size - offset)
+                    if (read < 0) break
+                    offset += read
+                }
+                if (offset != 4) ByteArray(0) else buffer
+            }
+        } ?: ByteArray(0)
+
+        if (magic.size != 4 || magic[0] != 0x47.toByte() || magic[1] != 0x47.toByte() ||
+            magic[2] != 0x55.toByte() || magic[3] != 0x46.toByte()
+        ) {
+            throw IllegalArgumentException("A kiválasztott fájl nem érvényes GGUF fájl.")
+        }
+
+        appContext.contentResolver.takePersistableUriPermission(
+            uri,
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+        val model = LocalModel(uri, name, size)
+        remember(uri, name, size)
+        model
+    }
+
+    fun forget() {
+        savedUri()?.let { uri ->
+            runCatching {
+                appContext.contentResolver.releasePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
+        prefs.edit().clear().apply()
     }
 }
 
@@ -47,19 +127,46 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChaseApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val library = remember { ModelLibrary(context) }
     val engine = remember { NotConfiguredInferenceEngine() }
     val messages = remember { mutableStateListOf<ChatMessage>() }
+    var selectedModel by remember { mutableStateOf(library.savedModel()) }
     var prompt by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Natív CHASE felület – a helyi modellmotor integrációja még hátravan.") }
+    var status by remember { mutableStateOf("Natív CHASE – válassz egy GGUF modellt a helyi modellkönyvtárhoz.") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+
+    val modelPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                busy = true
+                status = "GGUF modell ellenőrzése…"
+                try {
+                    selectedModel = library.inspectAndRemember(uri)
+                    status = "Modell hozzáadva a könyvtárhoz. A natív inference motor csatlakoztatása még folyamatban van."
+                } catch (error: Exception) {
+                    status = error.message ?: "A modellfájl ellenőrzése sikertelen."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme()) {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Column { Text("CHASE AI"); Text("Natív Android", style = MaterialTheme.typography.labelSmall) } }
+                    title = { Column { Text("CHASE AI"); Text("Natív Android", style = MaterialTheme.typography.labelSmall) } },
+                    actions = {
+                        TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) {
+                            Text("Modell")
+                        }
+                    }
                 )
             },
             bottomBar = {
@@ -89,10 +196,11 @@ private fun ChaseApp() {
                                 busy = true
                                 scope.launch {
                                     try {
+                                        if (!engine.isReady) throw IllegalStateException("A GGUF modellkönyvtár már kezelhető, de a helyi AI-motor még nincs csatlakoztatva.")
                                         messages.add(ChatMessage(false, engine.generate(text)))
-                                    } catch (e: Exception) {
-                                        status = e.message ?: "A helyi modell nem érhető el."
-                                        messages.add(ChatMessage(false, "A helyi modellmotor még nincs telepítve. A natív felület már működik, az inference backend fejlesztése következik."))
+                                    } catch (error: Exception) {
+                                        status = error.message ?: "A helyi modell nem érhető el."
+                                        messages.add(ChatMessage(false, "A modellfájl kezelése elkészült, de a tényleges helyi válaszgenerálás a llama.cpp motor integrációja után lesz elérhető."))
                                     } finally { busy = false }
                                 }
                             }
@@ -103,7 +211,19 @@ private fun ChaseApp() {
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text(status, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text(status, style = MaterialTheme.typography.bodySmall)
+                        selectedModel?.let { model ->
+                            Spacer(Modifier.height(6.dp))
+                            Text("Kiválasztott modell: ${model.name}", style = MaterialTheme.typography.labelMedium)
+                            Text(if (model.sizeBytes > 0) "Méret: ${model.sizeBytes / (1024L * 1024L)} MB" else "Méret: nem ismert", style = MaterialTheme.typography.labelSmall)
+                            TextButton(onClick = {
+                                library.forget()
+                                selectedModel = null
+                                status = "A kiválasztott modell hivatkozása eltávolítva. Az eredeti fájl nem törlődött."
+                            }) { Text("Eltávolítás a könyvtárból") }
+                        }
+                    }
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -118,7 +238,11 @@ private fun ChaseApp() {
                                 shape = MaterialTheme.shapes.large,
                                 modifier = Modifier.widthIn(max = 320.dp)
                             ) {
-                                Text(message.text, modifier = Modifier.padding(12.dp), color = if (message.fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    message.text,
+                                    modifier = Modifier.padding(12.dp),
+                                    color = if (message.fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
