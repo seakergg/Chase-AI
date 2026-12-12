@@ -43,3 +43,12 @@ In Programming mode, assistant replies containing a fenced code block expose a s
 
 ### Opt-in YOLO mode
 The Programming screen includes an opt-in YOLO switch. When enabled, the model may return complete file replacements using CHASE_FILE path markers; the app applies only those marked files to the previously selected SAF workspace without per-file approval. Paths are relative and traversal is rejected. Each response is limited to five files and each file to 256 KB. Existing text files are backed up in the workspace's .chase-backups folder before overwrite. Binary files are rejected. This mode does not delete files, run shell commands or automatically commit to GitHub; GitHub commits retain their explicit confirmation dialog. Turn the switch off to return to the review-first workflow.
+
+
+### Android call mode and long-form reading
+- Call mode uses Android TextToSpeech with the Hungarian locale and streams generated response text into speech chunks while local inference is still running.
+- With microphone permission granted, Android speech recognition runs turn by turn: recognized speech is submitted automatically, CHASE responds aloud, and listening resumes after speech playback finishes. This is hands-free turn-taking, not an always-on wake-word service; availability and recognition quality depend on the Android speech-recognition provider installed on the device.
+- The user can disable call mode or stop speech. Android audio routing determines whether playback and microphone input use the phone or a connected Bluetooth headset.
+- The PDF action extracts selectable text with PDFBox and queues it to TextToSpeech in bounded chunks. Password-protected PDFs and image-only/scanned PDFs are not supported yet; scanned documents still need OCR. Very large documents are bounded by a one-million-character extraction cap.
+- Common exact counting requests such as “számolj el ezerig” are handled deterministically from 1 to 1,000 rather than relying on a language model's output-token budget. Other open-ended long answers still depend on the selected model's context and generation limits.
+- These features require Android CI validation and physical-device testing. They are not yet release-certified.
