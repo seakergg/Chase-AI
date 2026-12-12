@@ -22,3 +22,7 @@
 
 ## Optional speech output
 Assistant messages expose a per-message **Felolvasás** control only when the browser provides `speechSynthesis`. Playback uses the `hu-HU` language tag, prefers an installed Hungarian voice when available, and is user-initiated only. The same control stops the active utterance. Playback is cancelled when a new prompt is submitted, the user switches conversations, or the page is hidden/unloaded. Browser/WebView support and voice availability vary by device; native Android TTS is not yet implemented or device-tested.
+
+
+## Native Android speech output
+The Capacitor Android path uses `@capacitor-community/text-to-speech` 6.x (Capacitor 7-compatible). It checks whether `hu-HU` is reported as supported before speaking, uses a flush queue so a new utterance replaces an old one, and exposes an explicit stop control. The plugin's `speak()` promise resolves when playback ends; actual Android engine availability and Bluetooth audio routing still require device verification.
