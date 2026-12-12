@@ -10,6 +10,8 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.speech.tts.TextToSpeech
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.RecognitionListener
 import android.content.Intent
 import java.util.Locale
 import androidx.activity.ComponentActivity
@@ -374,29 +376,58 @@ private fun ChaseApp() {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    val voiceRecognitionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        voiceListening = false
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val recognized = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (recognized.isNotBlank()) {
-                prompt = recognized
-                voiceListening = false
-                voiceTurnPending = true
-                pendingVoiceSend = true
-                status = "Beszéd felismerve, CHASE válaszol…"
-            } else { voiceListening = false; status = "Nem sikerült felismerni a beszédet." }
-        }
+    val speechRecognizer = remember(context) {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
     }
-    val startVoiceRecognition: () -> Unit = {
-        voiceListening = true
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    val speechRecognitionIntent = remember {
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hu-HU")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hu-HU")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Mondd el, mit szeretnél a CHASE-től.")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
-        runCatching { voiceRecognitionLauncher.launch(intent) }
-            .onFailure { voiceListening = false; status = "A beszédfelismerő nem érhető el ezen az eszközön." }
+    }
+    DisposableEffect(speechRecognizer) {
+        if (speechRecognizer != null) {
+            speechRecognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { status = "Hívásmód: hallgatlak…" }
+                override fun onBeginningOfSpeech() { status = "Hívásmód: figyelek…" }
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() { status = "Hívásmód: feldolgozom a beszédet…" }
+                override fun onError(error: Int) {
+                    voiceListening = false
+                    if (voiceMode && voiceAutoListen) status = "A beszédfelismerés megszakadt; újrapróbálom."
+                }
+                override fun onResults(results: Bundle?) {
+                    voiceListening = false
+                    val recognized = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (recognized.isNotBlank()) {
+                        prompt = recognized
+                        voiceTurnPending = true
+                        pendingVoiceSend = true
+                        status = "Beszéd felismerve, CHASE válaszol…"
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+        }
+        onDispose {
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+        }
+    }
+    val startVoiceRecognition: () -> Unit = {
+        if (speechRecognizer == null) {
+            voiceListening = false
+            status = "Ezen az eszközön nem érhető el Android beszédfelismerő szolgáltatás."
+        } else {
+            voiceListening = true
+            runCatching { speechRecognizer.startListening(speechRecognitionIntent) }
+                .onFailure { voiceListening = false; status = "A mikrofon nem indítható el." }
+        }
     }
     val microphonePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { voiceAutoListen = true; startVoiceRecognition() } else { voiceAutoListen = false; voiceMode = false; status = "A mikrofonengedély nélkül a hangbevitel nem használható." }
@@ -657,7 +688,7 @@ YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit ea
                         TextButton(onClick = {
                             val enableVoice = !voiceMode
                             voiceMode = enableVoice
-                            if (!enableVoice) { tts.stop(); speechBuffer.clear(); voiceAutoListen = false; voiceListening = false; voiceTurnPending = false }
+                            if (!enableVoice) { tts.stop(); speechBuffer.clear(); voiceAutoListen = false; voiceListening = false; voiceTurnPending = false; speechRecognizer?.cancel() }
                             else microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                             status = if (enableVoice) "Hívásmód bekapcsolása…" else "Hívásmód kikapcsolva."
                         }) { Text(if (voiceMode) "Hívás: BE" else "Hívás") }
