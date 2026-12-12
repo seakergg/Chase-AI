@@ -1,0 +1,48 @@
+package ai.chase.assistant
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * llama.cpp JNI bridge. The native source revision is pinned in CMakeLists.txt.
+ * Native inference is serialized on Dispatchers.IO; the JNI layer owns one model/context.
+ */
+class LlamaCppEngine : LocalInferenceEngine {
+    companion object {
+        init {
+            System.loadLibrary("chase-llama")
+        }
+    }
+
+    @Volatile
+    override var isReady: Boolean = false
+        private set
+
+    private external fun nativeLoad(modelPath: String, contextSize: Int, threads: Int): String
+    private external fun nativeGenerate(prompt: String, maxTokens: Int): String
+    private external fun nativeCancel()
+    private external fun nativeUnload()
+
+    override suspend fun load(modelPath: String) = withContext(Dispatchers.IO) {
+        require(modelPath.isNotBlank()) { "A modellfájl elérési útja hiányzik." }
+        isReady = false
+        val error = nativeLoad(modelPath, 2048, 4)
+        if (error.isNotBlank()) throw IllegalStateException(error)
+        isReady = true
+    }
+
+    override suspend fun generate(prompt: String): String = withContext(Dispatchers.IO) {
+        check(isReady) { "Előbb tölts be egy GGUF modellt." }
+        require(prompt.isNotBlank()) { "Az üzenet nem lehet üres." }
+        nativeGenerate(prompt, 384)
+    }
+
+    fun cancel() {
+        nativeCancel()
+    }
+
+    suspend fun unload() = withContext(Dispatchers.IO) {
+        nativeUnload()
+        isReady = false
+    }
+}
