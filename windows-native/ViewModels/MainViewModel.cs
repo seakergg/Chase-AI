@@ -11,7 +11,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IAssistantRuntime _runtime;
     private string _prompt = string.Empty;
-    private string _status = "Windows 11 preview · helyi AI-motor nincs csatlakoztatva";
+    private string _status = "Windows 11 · állítsd be a modellkapcsolatot a Modellbeállításokban";
     private bool _isBusy;
 
     public MainViewModel() : this(new UnconfiguredAssistantRuntime()) { }
@@ -19,7 +19,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _runtime = runtime;
         SendCommand = new RelayCommand(async () => await SendAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(Prompt));
-        Messages.Add(new ChatMessage("assistant", "A CHASE Windows 11 felülete elindult. A beszélgetési motor és a modellkapcsolat következő fejlesztési fázisban érkezik.", DateTimeOffset.Now));
+        Messages.Add(new ChatMessage("assistant", "A CHASE Windows 11 felülete elindult. A Modellbeállításokban csatlakoztathatsz helyi Ollama- vagy LM Studio-szervert, illetve HTTPS-alapú OpenAI-kompatibilis szolgáltatót.", DateTimeOffset.Now));
     }
 
     public ObservableCollection<ChatMessage> Messages { get; } = [];
