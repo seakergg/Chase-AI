@@ -8,6 +8,7 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 - Model name and size persisted across app restarts.
 - Native chat transcript persisted locally between launches (last 200 messages; per-message text capped at 12,000 characters), with an explicit new-chat action.
 - Inference can be cancelled from the chat UI; the native decode loop checks the cancellation flag between prompt batches and generated tokens.
+- Recent conversation turns (up to 12 messages, bounded per message) are passed into the model chat template for multi-turn local conversations.
 - Removing a model deletes only the app-private copy; the original user file is not deleted.
 - llama.cpp is fetched from the pinned upstream revision `bbad387cf9a58ed19722e3a14ea7bdf35331f067` during the Android CMake build; its GGML submodule is fetched with it.
 - JNI bridge for CPU model loading, chat-template formatting, prompt tokenization, token sampling and local text generation.
@@ -15,7 +16,7 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 
 ## Runtime notes
 - This is the first functional JNI inference integration; it must still pass the Android CI build and be tested on physical devices before being called release-ready.
-- The initial backend uses CPU inference. GPU offload, streamed token UI, multi-turn model context, and hardware-specific memory tuning are subsequent stages.
+- The initial backend uses CPU inference. GPU offload, streamed token UI, hardware-specific memory tuning, and hardware-specific memory tuning are subsequent stages.
 - GGUF compatibility depends on the architecture and operators supported by the pinned llama.cpp revision. Large models may exceed device memory; start with a small quantized model.
 - The runtime does not bypass Android permissions, hardware limits, or model/provider policies.
 
