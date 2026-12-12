@@ -17,19 +17,19 @@
         <StackPanel DockPanel.Dock="Top">
           <TextBlock Text="CHASE" FontSize="25" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
           <TextBlock Text="WINDOWS 11" FontSize="10" Foreground="{StaticResource MutedText}" Margin="0,2,0,28"/>
-          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Új beszélgetés" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Programozás" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Fájlok" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Beállítások" Padding="12,9" HorizontalContentAlignment="Left"/>
+          <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Új beszélgetés" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Programozás" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Fájlok" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button Content="Modellbeállítások" Click="Settings_Click" Padding="12,9" HorizontalContentAlignment="Left"/>
         </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="Preview · 0.1.0" Foreground="{StaticResource MutedText}" FontSize="11"/>
+        <TextBlock DockPanel.Dock="Bottom" Text="Preview · 0.2.0" Foreground="{StaticResource MutedText}" FontSize="11"/>
       </DockPanel>
     </Border>
     <Grid Grid.Column="1">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel Grid.Row="0" Margin="4,0,4,16">
         <TextBlock Text="CHASE AI" FontSize="24" FontWeight="SemiBold"/>
-        <TextBlock Text="{Binding Status}" Foreground="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
+        <TextBlock x:Name="ProviderStatus" Foreground="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
       </StackPanel>
       <Border Grid.Row="1" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="18" Padding="18">
         <ListBox ItemsSource="{Binding Messages}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
