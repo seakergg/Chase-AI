@@ -16,7 +16,7 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 
 ## Runtime notes
 - This is the first functional JNI inference integration; it must still pass the Android CI build and be tested on physical devices before being called release-ready.
-- The initial backend uses CPU inference. GPU offload, streamed token UI, hardware-specific memory tuning, and hardware-specific memory tuning are subsequent stages.
+- The initial backend uses CPU inference. GPU offload, streamed token UI, and hardware-specific memory tuning are subsequent stages.
 - GGUF compatibility depends on the architecture and operators supported by the pinned llama.cpp revision. Large models may exceed device memory; start with a small quantized model.
 - The runtime does not bypass Android permissions, hardware limits, or model/provider policies.
 
