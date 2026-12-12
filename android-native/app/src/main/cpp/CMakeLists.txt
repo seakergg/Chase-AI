@@ -30,6 +30,8 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git
     GIT_TAG bbad387cf9a58ed19722e3a14ea7bdf35331f067
     GIT_SHALLOW FALSE
+    GIT_SUBMODULES ggml
+    GIT_SUBMODULES_RECURSE TRUE
 )
 FetchContent_MakeAvailable(llama_cpp)
 
