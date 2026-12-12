@@ -186,3 +186,40 @@ for (const [label, required] of [
     process.exitCode = 1;
   }
 }
+
+
+// YOLO mode must remain explicitly opt-in and confined to the selected workspace.
+const androidMain = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
+for (const [label, required] of [
+  ['persisted explicit YOLO toggle', 'getSharedPreferences("chase-yolo"'],
+  ['user-visible YOLO switch', 'Switch(checked = yoloMode'],
+  ['tagged file replacement parser', '<CHASE_FILE\\s+path='],
+  ['five-file limit', 'matches.size <= 5'],
+  ['per-file size limit', '262144'],
+  ['path traversal rejection', 'it != ".."'],
+  ['workspace tree restriction', 'chase-file-workspace'],
+  ['automatic backup directory', '.chase-backups'],
+  ['no command execution policy', 'Never request or emit deletions, shell commands'],
+  ['apply only in programming mode', 'activeSkillId == "programming" && yoloMode']
+]) {
+  if (!androidMain.includes(required)) {
+    console.error('YOLO workspace guard is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
+// Windows 11 preview must remain a native .NET desktop target with a CI build.
+const windowsProject = fs.readFileSync('windows-native/Chase.Windows.csproj', 'utf8');
+const windowsWorkflow = fs.readFileSync('.github/workflows/windows-build.yml', 'utf8');
+const windowsRuntime = fs.readFileSync('windows-native/Services/UnconfiguredAssistantRuntime.cs', 'utf8');
+for (const [label, ok] of [
+  ['.NET 8 Windows target', windowsProject.includes('net8.0-windows')],
+  ['WPF native UI', windowsProject.includes('<UseWPF>true</UseWPF>')],
+  ['Windows CI runner', windowsWorkflow.includes('runs-on: windows-latest')],
+  ['honest unconfigured runtime', windowsRuntime.includes('AI-motor még nincs csatlakoztatva')]
+]) {
+  if (!ok) {
+    console.error('Windows preview is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
