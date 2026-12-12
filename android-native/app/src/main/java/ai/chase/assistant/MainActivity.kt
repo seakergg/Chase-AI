@@ -1,6 +1,8 @@
 package ai.chase.assistant
 
 import android.content.Context
+import java.io.File
+import java.io.FileOutputStream
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -23,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class ChatMessage(val fromUser: Boolean, val text: String)
-data class LocalModel(val uri: Uri, val name: String, val sizeBytes: Long)
+data class LocalModel(val uri: Uri, val name: String, val sizeBytes: Long, val privatePath: String)
 
 /**
  * Native inference boundary. The UI never pretends that a model is loaded.
@@ -31,13 +33,13 @@ data class LocalModel(val uri: Uri, val name: String, val sizeBytes: Long)
  */
 interface LocalInferenceEngine {
     val isReady: Boolean
-    suspend fun load(modelUri: Uri)
+    suspend fun load(modelPath: String)
     suspend fun generate(prompt: String): String
 }
 
 class NotConfiguredInferenceEngine : LocalInferenceEngine {
     override val isReady = false
-    override suspend fun load(modelUri: Uri) {
+    override suspend fun load(modelPath: String) {
         throw IllegalStateException("A natív GGUF inference motor még nincs csatlakoztatva.")
     }
     override suspend fun generate(prompt: String): String {
@@ -51,18 +53,22 @@ private class ModelLibrary(context: Context) {
 
     fun savedUri(): Uri? = prefs.getString("selected_model_uri", null)?.let(Uri::parse)
 
-    fun remember(uri: Uri, name: String, sizeBytes: Long) {
+    fun remember(uri: Uri, name: String, sizeBytes: Long, privatePath: String) {
         prefs.edit()
             .putString("selected_model_uri", uri.toString())
             .putString("selected_model_name", name)
             .putLong("selected_model_size", sizeBytes)
+            .putString("selected_model_path", privatePath)
             .apply()
     }
 
     fun savedModel(): LocalModel? {
         val uri = savedUri() ?: return null
         val name = prefs.getString("selected_model_name", null) ?: return null
-        return LocalModel(uri, name, prefs.getLong("selected_model_size", 0L))
+        val path = prefs.getString("selected_model_path", null) ?: return null
+        val file = File(path)
+        if (!file.isFile || !file.canRead()) return null
+        return LocalModel(uri, name, prefs.getLong("selected_model_size", 0L), file.absolutePath)
     }
 
     suspend fun inspectAndRemember(uri: Uri): LocalModel = withContext(Dispatchers.IO) {
@@ -95,16 +101,44 @@ private class ModelLibrary(context: Context) {
             throw IllegalArgumentException("A kiválasztott fájl nem érvényes GGUF fájl.")
         }
 
-        appContext.contentResolver.takePersistableUriPermission(
-            uri,
-            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-        )
-        val model = LocalModel(uri, name, size)
-        remember(uri, name, size)
+        val modelDirectory = File(appContext.filesDir, "models").apply { mkdirs() }
+        val safeName = name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_").take(100)
+        val target = File(modelDirectory, if (safeName.endsWith(".gguf", ignoreCase = true)) safeName else "$safeName.gguf")
+        val temporary = File(modelDirectory, target.name + ".part")
+        try {
+            resolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(temporary).use { output ->
+                    val buffer = ByteArray(128 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                    }
+                    output.fd.sync()
+                }
+            } ?: throw IllegalStateException("A modellfájl nem olvasható.")
+            val copiedMagic = temporary.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
+            if (copiedMagic.size != 4 || copiedMagic[0] != 0x47.toByte() || copiedMagic[1] != 0x47.toByte() ||
+                copiedMagic[2] != 0x55.toByte() || copiedMagic[3] != 0x46.toByte()
+            ) throw IllegalArgumentException("A másolt fájl GGUF-ellenőrzése sikertelen.")
+            if (size > 0L && temporary.length() != size) throw IllegalStateException("A modellfájl másolása nem lett teljes.")
+            if (target.exists() && !target.delete()) throw IllegalStateException("A korábbi modellfájl nem cserélhető.")
+            if (!temporary.renameTo(target)) throw IllegalStateException("A modell nem menthető az alkalmazás tárhelyére.")
+        } catch (error: Exception) {
+            temporary.delete()
+            throw error
+        }
+
+        runCatching {
+            resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val model = LocalModel(uri, name, target.length(), target.absolutePath)
+        remember(uri, name, target.length(), target.absolutePath)
         model
     }
 
     fun forget() {
+        prefs.getString("selected_model_path", null)?.let { path -> File(path).delete() }
         savedUri()?.let { uri ->
             runCatching {
                 appContext.contentResolver.releasePersistableUriPermission(
@@ -217,6 +251,7 @@ private fun ChaseApp() {
                             Spacer(Modifier.height(6.dp))
                             Text("Kiválasztott modell: ${model.name}", style = MaterialTheme.typography.labelMedium)
                             Text(if (model.sizeBytes > 0) "Méret: ${model.sizeBytes / (1024L * 1024L)} MB" else "Méret: nem ismert", style = MaterialTheme.typography.labelSmall)
+                            Text("Privát alkalmazástárhelyre másolva", style = MaterialTheme.typography.labelSmall)
                             TextButton(onClick = {
                                 library.forget()
                                 selectedModel = null
