@@ -94,7 +94,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeLoad(JNIEnv *env, jobject, jstring 
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jint max_tokens) {
+Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jobjectArray jhistory_roles, jobjectArray jhistory_contents, jint max_tokens) {
     std::lock_guard<std::mutex> lock(g_mutex);
     g_cancel.store(false);
     if (!g_model || !g_context) {
@@ -106,22 +106,53 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
     const std::string user_prompt(prompt_chars);
     env->ReleaseStringUTFChars(jprompt, prompt_chars);
 
-    const llama_chat_message messages[] = {
-        {"system", "You are CHASE, a helpful, honest, thoughtful AI assistant. Answer clearly and naturally."},
-        {"user", user_prompt.c_str()}
-    };
+    std::vector<std::string> history_roles;
+    std::vector<std::string> history_contents;
+    if (jhistory_roles && jhistory_contents) {
+        const jsize role_count = env->GetArrayLength(jhistory_roles);
+        const jsize content_count = env->GetArrayLength(jhistory_contents);
+        const jsize count = std::min<jsize>(12, std::min(role_count, content_count));
+        history_roles.reserve(static_cast<size_t>(count));
+        history_contents.reserve(static_cast<size_t>(count));
+        for (jsize i = 0; i < count; ++i) {
+            auto role_value = static_cast<jstring>(env->GetObjectArrayElement(jhistory_roles, i));
+            auto content_value = static_cast<jstring>(env->GetObjectArrayElement(jhistory_contents, i));
+            if (!role_value || !content_value) continue;
+            const char *role_chars = env->GetStringUTFChars(role_value, nullptr);
+            const char *content_chars = env->GetStringUTFChars(content_value, nullptr);
+            if (role_chars && content_chars) {
+                const std::string role(role_chars);
+                if (role == "user" || role == "assistant") {
+                    history_roles.push_back(role);
+                    history_contents.emplace_back(content_chars);
+                }
+            }
+            if (role_chars) env->ReleaseStringUTFChars(role_value, role_chars);
+            if (content_chars) env->ReleaseStringUTFChars(content_value, content_chars);
+            env->DeleteLocalRef(role_value);
+            env->DeleteLocalRef(content_value);
+        }
+    }
+
+    std::vector<llama_chat_message> messages;
+    messages.reserve(history_roles.size() + 2);
+    messages.push_back({"system", "You are CHASE, a helpful, honest, thoughtful AI assistant. Answer clearly and naturally."});
+    for (size_t i = 0; i < history_roles.size(); ++i) {
+        messages.push_back({history_roles[i].c_str(), history_contents[i].c_str()});
+    }
+    messages.push_back({"user", user_prompt.c_str()});
     const char *chat_template = llama_model_chat_template(g_model, nullptr);
     std::string formatted;
     if (chat_template) {
         std::vector<char> buffer(16384);
-        int32_t length = llama_chat_apply_template(chat_template, messages, 2, true, buffer.data(), static_cast<int32_t>(buffer.size()));
+        int32_t length = llama_chat_apply_template(chat_template, messages.data(), static_cast<int32_t>(messages.size()), true, buffer.data(), static_cast<int32_t>(buffer.size()));
         if (length < 0) {
             throw_java(env, "A modell chat sablonjának feldolgozása sikertelen.");
             return nullptr;
         }
         if (static_cast<size_t>(length) >= buffer.size()) {
             buffer.resize(static_cast<size_t>(length) + 1);
-            length = llama_chat_apply_template(chat_template, messages, 2, true, buffer.data(), static_cast<int32_t>(buffer.size()));
+            length = llama_chat_apply_template(chat_template, messages.data(), static_cast<int32_t>(messages.size()), true, buffer.data(), static_cast<int32_t>(buffer.size()));
             if (length < 0 || static_cast<size_t>(length) >= buffer.size()) {
                 throw_java(env, "A modell chat sablonja túl nagy.");
                 return nullptr;
@@ -129,7 +160,9 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
         }
         formatted.assign(buffer.data(), static_cast<size_t>(length));
     } else {
-        formatted = "System: You are CHASE, a helpful AI assistant.\nUser: " + user_prompt + "\nAssistant:";
+        formatted = "System: You are CHASE, a helpful AI assistant.\n";
+        for (size_t i = 0; i < history_roles.size(); ++i) formatted += history_roles[i] + ": " + history_contents[i] + "\n";
+        formatted += "User: " + user_prompt + "\nAssistant:";
     }
 
     const llama_vocab *vocab = llama_model_get_vocab(g_model);
