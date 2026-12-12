@@ -8,12 +8,12 @@ if (html.includes(escapedStopSpeech)) {
   console.error('site/index.html contains a literal escaped newline before stopSpeech.');
   process.exitCode = 1;
 }
-const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
 for (let i = 0; i < scripts.length; i++) {
   const attrs = scripts[i][1], source = scripts[i][2];
   if (!source.trim()) continue;
   try {
-    if (/\\btype\\s*=\\s*["']module["']/i.test(attrs)) {
+    if (/type=["']module["']/i.test(attrs)) {
       const result = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
       if (result.status !== 0) throw new Error(result.stderr || 'Module syntax check failed');
     } else new vm.Script(source, { filename: 'site/index.html#' + (i + 1) });
