@@ -159,6 +159,7 @@ private fun ChaseApp() {
     var selectedModel by remember { mutableStateOf(library.savedModel()) }
     var prompt by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -234,24 +235,39 @@ private fun ChaseApp() {
                                 }
                             }
                         )
-                        Button(
-                            enabled = prompt.isNotBlank() && !busy,
-                            onClick = {
-                                val text = prompt.trim()
-                                prompt = ""
-                                messages.add(ChatMessage(true, text))
-                                busy = true
-                                scope.launch {
-                                    try {
-                                        if (engine?.isReady != true) throw IllegalStateException("Nincs betöltött helyi modell. Válassz egy érvényes GGUF-fájlt.")
-                                        messages.add(ChatMessage(false, engine.generate(text)))
-                                    } catch (error: Exception) {
-                                        status = error.message ?: "A helyi modell nem érhető el."
-                                        messages.add(ChatMessage(false, "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"))
-                                    } finally { busy = false }
+                        if (generating) {
+                            OutlinedButton(
+                                onClick = {
+                                    engine?.cancel()
+                                    status = "A generálás megszakítása folyamatban…"
                                 }
-                            }
-                        ) { Text("Küldés") }
+                            ) { Text("Leállítás") }
+                        } else {
+                            Button(
+                                enabled = prompt.isNotBlank() && !busy,
+                                onClick = {
+                                    val text = prompt.trim()
+                                    prompt = ""
+                                    messages.add(ChatMessage(true, text))
+                                    busy = true
+                                    generating = true
+                                    scope.launch {
+                                        try {
+                                            val activeEngine = engine
+                                                ?: throw IllegalStateException("A natív AI-motor nem tölthető be.")
+                                            if (!activeEngine.isReady) throw IllegalStateException("Nincs betöltött helyi modell. Válassz egy érvényes GGUF-fájlt.")
+                                            messages.add(ChatMessage(false, activeEngine.generate(text)))
+                                        } catch (error: Exception) {
+                                            status = error.message ?: "A helyi modell nem érhető el."
+                                            messages.add(ChatMessage(false, "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"))
+                                        } finally {
+                                            generating = false
+                                            busy = false
+                                        }
+                                    }
+                                }
+                            ) { Text("Küldés") }
+                        }
                     }
                 }
             }
