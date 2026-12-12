@@ -37,15 +37,6 @@ interface LocalInferenceEngine {
     suspend fun generate(prompt: String): String
 }
 
-class NotConfiguredInferenceEngine : LocalInferenceEngine {
-    override val isReady = false
-    override suspend fun load(modelPath: String) {
-        throw IllegalStateException("A natív GGUF inference motor még nincs csatlakoztatva.")
-    }
-    override suspend fun generate(prompt: String): String {
-        throw IllegalStateException("Nincs betöltött helyi modell. A natív inference backend integrációja következik.")
-    }
-}
 
 private class ModelLibrary(context: Context) {
     private val appContext = context.applicationContext
@@ -163,14 +154,36 @@ class MainActivity : ComponentActivity() {
 private fun ChaseApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val library = remember { ModelLibrary(context) }
-    val engine = remember { NotConfiguredInferenceEngine() }
+    val engine = remember { runCatching { LlamaCppEngine() }.getOrNull() }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var selectedModel by remember { mutableStateOf(library.savedModel()) }
     var prompt by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Natív CHASE – válassz egy GGUF modellt a helyi modellkönyvtárhoz.") }
+    var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+
+    LaunchedEffect(selectedModel?.privatePath, engine) {
+        val model = selectedModel
+        if (model != null) {
+            if (engine == null) {
+                status = "A natív llama.cpp könyvtár nem tölthető be ezen a builden."
+            } else {
+                busy = true
+                status = "Helyi modell betöltése…"
+                try {
+                    engine.load(model.privatePath)
+                    status = "A helyi modell készen áll. A válaszok ezen az eszközön futnak."
+                } catch (error: Exception) {
+                    status = error.message ?: "A modell betöltése nem sikerült."
+                } finally {
+                    busy = false
+                }
+            }
+        } else if (engine == null) {
+            status = "A natív AI-motor nem érhető el ebben a telepítésben."
+        }
+    }
 
     val modelPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -181,7 +194,7 @@ private fun ChaseApp() {
                 status = "GGUF modell ellenőrzése…"
                 try {
                     selectedModel = library.inspectAndRemember(uri)
-                    status = "Modell hozzáadva a könyvtárhoz. A natív inference motor csatlakoztatása még folyamatban van."
+                    status = "Modell importálva. Betöltés a natív llama.cpp motorba…"
                 } catch (error: Exception) {
                     status = error.message ?: "A modellfájl ellenőrzése sikertelen."
                 } finally {
@@ -230,11 +243,11 @@ private fun ChaseApp() {
                                 busy = true
                                 scope.launch {
                                     try {
-                                        if (!engine.isReady) throw IllegalStateException("A GGUF modellkönyvtár már kezelhető, de a helyi AI-motor még nincs csatlakoztatva.")
+                                        if (engine?.isReady != true) throw IllegalStateException("Nincs betöltött helyi modell. Válassz egy érvényes GGUF-fájlt.")
                                         messages.add(ChatMessage(false, engine.generate(text)))
                                     } catch (error: Exception) {
                                         status = error.message ?: "A helyi modell nem érhető el."
-                                        messages.add(ChatMessage(false, "A modellfájl kezelése elkészült, de a tényleges helyi válaszgenerálás a llama.cpp motor integrációja után lesz elérhető."))
+                                        messages.add(ChatMessage(false, "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"))
                                     } finally { busy = false }
                                 }
                             }
@@ -253,10 +266,13 @@ private fun ChaseApp() {
                             Text(if (model.sizeBytes > 0) "Méret: ${model.sizeBytes / (1024L * 1024L)} MB" else "Méret: nem ismert", style = MaterialTheme.typography.labelSmall)
                             Text("Privát alkalmazástárhelyre másolva", style = MaterialTheme.typography.labelSmall)
                             TextButton(onClick = {
-                                library.forget()
-                                selectedModel = null
-                                status = "A kiválasztott modell hivatkozása eltávolítva. Az eredeti fájl nem törlődött."
-                            }) { Text("Eltávolítás a könyvtárból") }
+                                scope.launch {
+                                    runCatching { engine?.unload() }
+                                    library.forget()
+                                    selectedModel = null
+                                    status = "A modell eltávolítva a CHASE privát könyvtárából. Az eredeti fájl megmaradt."
+                                }
+                            }, enabled = !busy) { Text("Eltávolítás a könyvtárból") }
                         }
                     }
                 }
