@@ -51,3 +51,7 @@ Every push to `main` and every manual run of the **CHASE native Android debug AP
 ## Native skills
 
 The Android **Skillek** screen currently includes a programming mode that injects specialist instructions into the local model's system message, plus image generation through the OpenAI Images API (`gpt-image-2.6-flare`). Image generation requires an API key supplied by the user at runtime; CHASE keeps it only in screen memory and does not persist it. API use may incur charges. Generated PNGs can be exported through Android's document picker. The programming skill currently guides code generation, review and debugging; autonomous multi-file editing and build/test execution by the model are follow-up work.
+
+
+### Programming skill project context
+The native programming skill can now attach up to four text files selected through Android's document picker. Their combined context is capped at 4,000 characters, binary files are rejected, and file contents stay on-device for the local model request. The attached files are read-only context: this stage does not silently edit or overwrite them. The programming response can propose patches or replacement code for review.
