@@ -20,7 +20,10 @@
           <Button Content="＋ Új beszélgetés" Command="{Binding NewChatCommand}" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <Button Content="Beszélgetés törlése" Command="{Binding DeleteChatCommand}" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <TextBlock Text="BESZÉLGETÉSEK" Foreground="{StaticResource MutedText}" FontSize="10" FontWeight="SemiBold" Margin="2,16,0,6"/>
-          <ListBox ItemsSource="{Binding Conversations}" SelectedItem="{Binding CurrentConversation, Mode=TwoWay}" Background="Transparent" BorderThickness="0" MaxHeight="420">
+          <TextBox Text="{Binding ConversationSearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="Keresés a beszélgetésekben" Padding="8" Margin="0,0,0,8" Background="{StaticResource WindowBackground}" Foreground="{StaticResource PrimaryText}" BorderBrush="{StaticResource PanelBorder}"/>
+          <TextBox Text="{Binding RenameTitle, UpdateSourceTrigger=PropertyChanged}" ToolTip="Kijelölt beszélgetés új neve" Padding="8" Margin="0,0,0,6" Background="{StaticResource WindowBackground}" Foreground="{StaticResource PrimaryText}" BorderBrush="{StaticResource PanelBorder}"/>
+          <Button Content="Átnevezés" Command="{Binding RenameChatCommand}" Padding="8,7" HorizontalContentAlignment="Center" Margin="0,0,0,8"/>
+          <ListBox ItemsSource="{Binding FilteredConversations}" SelectedItem="{Binding CurrentConversation, Mode=TwoWay}" Background="Transparent" BorderThickness="0" MaxHeight="420">
             <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="4,7"/></DataTemplate></ListBox.ItemTemplate>
           </ListBox>
           <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Programozás" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
