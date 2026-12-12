@@ -284,3 +284,25 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows multi-conversation history: bounded local sessions, legacy migration and UI navigation.
+const windowsConversationModel = fs.readFileSync('windows-native/Models/ChatConversation.cs', 'utf8');
+const windowsMultiStore = fs.readFileSync('windows-native/Services/ChatHistoryStore.cs', 'utf8');
+const windowsMultiVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsMultiXaml = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['conversation model with independent messages', windowsConversationModel.includes('ObservableCollection<ChatMessage> Messages')],
+  ['bounded conversation collection', windowsMultiStore.includes('MaxConversations = 100') && windowsMultiStore.includes('MaxMessagesPerConversation = 300')],
+  ['single-thread history migration', windowsMultiStore.includes('Korábbi beszélgetés') && windowsMultiStore.includes('TryGetProperty("Role"')],
+  ['multiple conversations restored', windowsMultiVm.includes('foreach (var conversation in ChatHistoryStore.Load())')],
+  ['conversation selection binding', windowsMultiXaml.includes('SelectedItem="{Binding CurrentConversation, Mode=TwoWay}"')],
+  ['create and delete conversation actions', windowsMultiVm.includes('DeleteCurrentChat') && windowsMultiXaml.includes('Command="{Binding DeleteChatCommand}"')],
+  ['selected conversation feeds runtime context', windowsMultiVm.includes('conversation.Messages.ToArray()')],
+  ['persist all conversations', windowsMultiVm.includes('ChatHistoryStore.Save(Conversations)')]
+]) {
+  if (!ok) {
+    console.error('Windows multi-conversation history is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
