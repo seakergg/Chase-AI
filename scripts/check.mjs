@@ -248,3 +248,20 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows chat controls: cancellation, timeout, and conversation reset.
+const windowsVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsXaml = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['Windows generation cancellation token', windowsVm.includes('CancellationTokenSource') && windowsVm.includes('_generationCancellation.Token')],
+  ['Windows bounded generation timeout', windowsVm.includes('TimeSpan.FromMinutes(2)')],
+  ['Windows cancel command and UI', windowsVm.includes('CancelCommand') && windowsXaml.includes('Content="Leállítás"')],
+  ['Windows new conversation command and UI', windowsVm.includes('StartNewChat') && windowsXaml.includes('NewChatCommand')],
+  ['Windows cancellation feedback', windowsVm.includes('OperationCanceledException') && windowsVm.includes('Generálás megszakítva')]
+]) {
+  if (!ok) {
+    console.error('Windows chat controls are missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
