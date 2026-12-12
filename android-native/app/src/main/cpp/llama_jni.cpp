@@ -28,6 +28,7 @@ static bool decode_tokens(const std::vector<llama_token> &tokens, llama_pos star
     if (!g_context || tokens.empty()) return false;
     const int32_t batch_limit = static_cast<int32_t>(llama_n_batch(g_context));
     for (size_t offset = 0; offset < tokens.size(); offset += static_cast<size_t>(batch_limit)) {
+        if (g_cancel.load()) return false;
         const size_t count = std::min(static_cast<size_t>(batch_limit), tokens.size() - offset);
         std::vector<llama_pos> positions(count);
         std::vector<int32_t> sequence_counts(count, 1);
@@ -95,6 +96,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeLoad(JNIEnv *env, jobject, jstring 
 extern "C" JNIEXPORT jstring JNICALL
 Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jint max_tokens) {
     std::lock_guard<std::mutex> lock(g_mutex);
+    g_cancel.store(false);
     if (!g_model || !g_context) {
         throw_java(env, "Nincs betöltött helyi modell.");
         return nullptr;
@@ -146,6 +148,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
     prompt_tokens.resize(static_cast<size_t>(token_count));
     llama_memory_clear(llama_get_memory(g_context), false);
     if (!decode_tokens(prompt_tokens, 0)) {
+        if (g_cancel.load()) return env->NewStringUTF("[Generálás megszakítva]");
         throw_java(env, "A modell nem tudta feldolgozni a promptot.");
         return nullptr;
     }
@@ -160,7 +163,6 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
     std::string output;
     llama_pos position = token_count;
     const int limit = std::max(1, std::min(1024, static_cast<int>(max_tokens)));
-    g_cancel.store(false);
     for (int step = 0; step < limit && !g_cancel.load(); ++step) {
         const llama_token token = llama_sampler_sample(sampler, g_context, -1);
         llama_sampler_accept(sampler, token);
