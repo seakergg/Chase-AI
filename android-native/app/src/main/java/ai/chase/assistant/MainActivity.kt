@@ -33,7 +33,7 @@ data class ChatMessage(val fromUser: Boolean, val text: String)
 private data class CodeExportBlock(val extension: String, val source: String)
 
 private fun firstCodeExportBlock(text: String): CodeExportBlock? {
-    val match = Regex("""```([A-Za-z0-9_+#.-]*)[ \\t]*\\r?\\n([\\s\\S]*?)```""").find(text) ?: return null
+    val match = Regex("""```([A-Za-z0-9_+#.-]*)[ \t]*\r?\n([\s\S]*?)```""").find(text) ?: return null
     val language = match.groupValues[1].lowercase()
     val extension = when (language) {
         "kt", "kotlin" -> "kt"
