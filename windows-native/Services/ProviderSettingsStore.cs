@@ -67,7 +67,7 @@ public static class ProviderSettingsStore
             !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
             throw new ArgumentException("A végpontnak érvényes URL-nek kell lennie, felhasználónév/jelszó és query nélkül.");
         var isLocalHttp = uri.Scheme == Uri.UriSchemeHttp &&
-            (uri.IsLoopback || uri.Host.Equals("host.docker.internal", StringComparison.OrdinalIgnoreCase));
+            (uri.IsLoopback);
         if (uri.Scheme != Uri.UriSchemeHttps && !isLocalHttp)
             throw new ArgumentException("Nem titkosított HTTP csak helyi Ollama-végponthoz engedélyezett. Távoli szolgáltatáshoz HTTPS kell.");
         return uri;
