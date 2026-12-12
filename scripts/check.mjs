@@ -65,4 +65,23 @@ if (!tts.includes('currentRequest !== requestId') || !tts.includes('requestId++'
   process.exitCode = 1;
 }
 
+// Generation settings must remain user-configurable for local and remote models.
+const generationGuards = [
+  ['configurable response token limit', 'max_tokens:Number(state.settings.maxTokens)'],
+  ['configurable remote response token limit', 'max_tokens:Number(s.maxTokens)'],
+  ['configurable conversation context', 'slice(-state.settings.contextMessages)'],
+  ['custom assistant instructions', 'state.settings.customInstructions'],
+  ['configurable temperature', 'Number(state.settings.temperature)']
+];
+for (const [label, required] of generationGuards) {
+  if (!html.includes(required)) {
+    console.error('site/index.html is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+if (!html.includes('id="maxTokens"') || !html.includes('id="contextMessages"') || !html.includes('id="customInstructions"')) {
+  console.error('site/index.html is missing visible generation/personality controls.');
+  process.exitCode = 1;
+}
+
 if (!process.exitCode) console.log('CHASE JavaScript syntax checks passed.');
