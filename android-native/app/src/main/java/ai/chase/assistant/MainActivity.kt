@@ -203,6 +203,10 @@ private fun ChaseApp() {
         history.save(messages.toList())
     }
 
+    LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
     LaunchedEffect(selectedModel?.privatePath, engine) {
         val model = selectedModel
         if (model != null) {
