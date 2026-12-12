@@ -62,7 +62,7 @@ When Programming mode is active, assistant messages containing a fenced code blo
 
 
 ## Windows 11 preview
-A first native Windows 11 desktop shell is being developed in windows-native/ using .NET 8 WPF. It has a separated assistant-runtime interface and a Windows CI build; local inference and Windows workspace integration are not connected yet. See windows-native/README.md for the current scope.
+The native Windows 11 .NET 8 WPF client now has an OpenAI-compatible chat runtime for local Ollama/LM Studio endpoints and HTTPS providers. Provider settings are configurable in-app; API keys are encrypted with Windows DPAPI for the current user. Direct bundled llama.cpp/GGUF inference, workspace tools and device integrations remain in development. See windows-native/README.md for setup details.
 
 ## Android YOLO mode
-The programming skill is gaining an opt-in YOLO mode for automatic changes in a user-selected workspace. It is intentionally limited to tagged text-file replacements with backups; it does not execute commands, delete files or bypass the separate GitHub commit confirmation.
+The programming skill includes an opt-in YOLO mode for automatic tagged text-file replacements in a user-selected workspace. It creates backups and limits each response to five files (256 KB each); it does not execute commands, delete files, modify credentials or bypass separate GitHub commit confirmation.
