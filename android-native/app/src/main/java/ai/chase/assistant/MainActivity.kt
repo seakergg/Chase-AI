@@ -29,6 +29,38 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class ChatMessage(val fromUser: Boolean, val text: String)
+
+private data class CodeExportBlock(val extension: String, val source: String)
+
+private fun firstCodeExportBlock(text: String): CodeExportBlock? {
+    val match = Regex("""```([A-Za-z0-9_+#.-]*)[ \\t]*\\r?\\n([\\s\\S]*?)```""").find(text) ?: return null
+    val language = match.groupValues[1].lowercase()
+    val extension = when (language) {
+        "kt", "kotlin" -> "kt"
+        "java" -> "java"
+        "py", "python" -> "py"
+        "js", "javascript", "jsx" -> "js"
+        "ts", "typescript", "tsx" -> "ts"
+        "dart" -> "dart"
+        "html" -> "html"
+        "css" -> "css"
+        "json" -> "json"
+        "xml" -> "xml"
+        "yaml", "yml" -> "yml"
+        "sql" -> "sql"
+        "sh", "bash" -> "sh"
+        "c" -> "c"
+        "cpp", "c++" -> "cpp"
+        "cs", "csharp" -> "cs"
+        "go" -> "go"
+        "rs", "rust" -> "rs"
+        "diff", "patch" -> "patch"
+        else -> "txt"
+    }
+    val source = match.groupValues[2].trimEnd()
+    return source.takeIf { it.isNotBlank() }?.let { CodeExportBlock(extension, it) }
+}
+
 data class LocalModel(val uri: Uri, val name: String, val sizeBytes: Long, val privatePath: String)
 
 private class ChatHistoryStore(context: Context) {
@@ -203,6 +235,7 @@ private fun ChaseApp() {
     var showSkills by remember { mutableStateOf(false) }
     var activeSkillId by remember { mutableStateOf("") }
     var activeSkillProjectContext by remember { mutableStateOf("") }
+    var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -251,6 +284,26 @@ private fun ChaseApp() {
                 } finally {
                     busy = false
                 }
+            }
+        }
+    }
+
+
+    val codeExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val code = pendingCodeExport
+        pendingCodeExport = null
+        if (uri != null && code != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(code.source.toByteArray(Charsets.UTF_8))
+                        } ?: throw IllegalStateException("A célfájl nem nyitható meg.")
+                    }
+                }
+                status = result.fold({ "A kódfájl mentése sikerült." }, { it.message ?: "A kódfájl mentése nem sikerült." })
             }
         }
     }
@@ -397,11 +450,21 @@ private fun ChaseApp() {
                                 shape = MaterialTheme.shapes.large,
                                 modifier = Modifier.widthIn(max = 320.dp)
                             ) {
-                                Text(
-                                    message.text,
-                                    modifier = Modifier.padding(12.dp),
-                                    color = if (message.fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(
+                                        message.text,
+                                        color = if (message.fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (!message.fromUser && activeSkillId == "programming") {
+                                        val codeBlock = remember(message.text) { firstCodeExportBlock(message.text) }
+                                        if (codeBlock != null) {
+                                            TextButton(onClick = {
+                                                pendingCodeExport = codeBlock
+                                                codeExportLauncher.launch("chase-code.${codeBlock.extension}")
+                                            }) { Text("Kód mentése…") }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
