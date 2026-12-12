@@ -69,17 +69,20 @@ $('importChats').onclick=()=>{if(busy){status('Importálás közben nem módosí
 $('importFile').onchange=async()=>{const file=$('importFile').files?.[0];$('importFile').value='';if(!file)return;if(file.size>10*1024*1024){status('Az importfájl legfeljebb 10 MB lehet.');return}try{const data=JSON.parse(await file.text());if(data?.format!=='nova-conversations-v1'||!Array.isArray(data.threads))throw new Error('Nem CHASE-beszélgetés exportfájl.');if(data.threads.length>200)throw new Error('Legfeljebb 200 beszélgetés importálható egyszerre.');const imported=[];for(const raw of data.threads){if(!raw||typeof raw!=='object'||!Array.isArray(raw.messages))throw new Error('Hibás beszélgetés-adatszerkezet.');if(raw.messages.length>500)throw new Error('Egy beszélgetés legfeljebb 500 üzenetet tartalmazhat.');const messages=raw.messages.map(m=>{if(!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string')throw new Error('Hibás üzenet található az exportban.');return{role:m.role,content:safe(m.content,12000)}});imported.push({id:uid(),title:safe(raw.title||'Importált beszélgetés',80),messages,updatedAt:Number.isFinite(Date.parse(raw.updatedAt))?new Date(raw.updatedAt).toISOString():new Date().toISOString()})}if(!imported.length){status('Az export nem tartalmaz beszélgetést.');return}if(imported.length+state.threads.length>200)throw new Error('Az import túllépné a 200 beszélgetéses korlátot. Előbb törölj néhány régi beszélgetést.');state.threads=[...imported,...state.threads];state.activeId=imported[0].id;persist();render();status(imported.length+' beszélgetés sikeresen importálva. A meglévő előzmények megmaradtak.')}catch(e){status('Nem sikerült importálni: '+e.message)}};
 $('rename').onclick=()=>{const t=active();if(!t)return;const name=prompt('Beszélgetés neve:',t.title);if(name?.trim()){t.title=safe(name.trim(),80);persist();render()}};
 $('delete').onclick=()=>{const t=active();if(!t||!confirm('Törlöd ezt a beszélgetést?'))return;stopSpeech();state.threads=state.threads.filter(x=>x.id!==t.id);state.activeId=state.threads[0]?.id||null;persist();render()};
-let speechRecognition=null,voiceActive=false,voiceBase='',voiceHadError=false,nativeVoice=null,nativeVoiceMode=false;
+let speechRecognition=null,voiceActive=false,voiceBase='',voiceHadError=false,nativeVoice=null,nativeVoiceMode=false,voiceSessionId=0;
 function setVoiceState(active,label){voiceActive=active;$('voiceInput').setAttribute('aria-pressed',String(active));$('voiceInput').textContent=active?'■ Diktálás leállítása':'🎙 Diktálás';$('voiceInput').title=active?'Diktálás leállítása':'Magyar diktálás indítása';if(label)status(label)}
-async function stopVoiceInput(){if(nativeVoiceMode&&nativeVoice){try{await nativeVoice.stopNativeDictation()}catch(error){status('A natív diktálás leállítása nem sikerült: '+error.message)}finally{setVoiceState(false);nativeVoiceMode=false;nativeVoice=null}}else if(speechRecognition&&voiceActive){try{speechRecognition.stop()}catch{setVoiceState(false)}}else setVoiceState(false)}
+async function stopVoiceInput(){voiceSessionId++;if(nativeVoiceMode&&nativeVoice){const adapter=nativeVoice;nativeVoiceMode=false;nativeVoice=null;try{await adapter.stopNativeDictation()}catch(error){status('A natív diktálás leállítása nem sikerült: '+error.message)}finally{setVoiceState(false)}}else if(speechRecognition&&voiceActive){try{speechRecognition.stop()}catch{setVoiceState(false)}}else{nativeVoiceMode=false;setVoiceState(false)}}
 function applyVoiceText(spoken){const clean=String(spoken||'').trim();if(!clean)return;const combined=[voiceBase,clean].filter(Boolean).join(voiceBase&&clean?' ':'');$('prompt').value=combined.slice(0,12000)}
-async function startNativeVoice(){
+async function startNativeVoice(session){
  nativeVoiceMode=true;
- nativeVoice=await import('./voice-native.bundle.js');
- await nativeVoice.startNativeDictation({
-  onResult:applyVoiceText,
-  onState:state=>{if(state==='started')setVoiceState(true,'Android mikrofon aktív – beszélj magyarul. A szöveg nem kerül automatikusan elküldésre.');else{setVoiceState(false);if($('prompt').value.trim())status('Diktálás befejezve. Ellenőrizd a szöveget, majd te küldheted el.')}} 
+ const adapter=await import('./voice-native.bundle.js');
+ if(session!==voiceSessionId)return;
+ nativeVoice=adapter;
+ await adapter.startNativeDictation({
+  onResult:text=>{if(session===voiceSessionId)applyVoiceText(text)},
+  onState:state=>{if(session!==voiceSessionId)return;if(state==='started')setVoiceState(true,'Android mikrofon aktív – beszélj magyarul. A szöveg nem kerül automatikusan elküldésre.');else{setVoiceState(false);nativeVoiceMode=false;nativeVoice=null;if($('prompt').value.trim())status('Diktálás befejezve. Ellenőrizd a szöveget, majd te küldheted el.')}}
  });
+ if(session!==voiceSessionId){await adapter.stopNativeDictation();return}
 }
 async function startBrowserVoice(){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -98,9 +101,9 @@ function initVoiceInput(){
  $('voiceInput').onclick=async()=>{
   if(voiceActive){await stopVoiceInput();return}
   if(busy){status('Várd meg a folyamatban lévő választ a diktálás indításához.');return}
-  voiceHadError=false;voiceBase=$('prompt').value.trim();
-  try{if(nativeCapable)await startNativeVoice();else await startBrowserVoice()}
-  catch(error){nativeVoiceMode=false;nativeVoice=null;setVoiceState(false,'Nem sikerült elindítani a diktálást: '+(error.message||String(error)))}
+  voiceHadError=false;voiceBase=$('prompt').value.trim();const session=++voiceSessionId;setVoiceState(true,nativeCapable?'Android beszédfelismerés előkészítése…':'Magyar beszédfelismerés indítása…');
+  try{if(nativeCapable)await startNativeVoice(session);else if(session===voiceSessionId)await startBrowserVoice()}
+  catch(error){if(session===voiceSessionId){nativeVoiceMode=false;nativeVoice=null;setVoiceState(false,'Nem sikerült elindítani a diktálást: '+(error.message||String(error)))}}
  };
 }
 $('composer').onsubmit=async ev=>{ev.preventDefault();if(busy)return;stopSpeech();const promptText=$('prompt').value.trim();if(!promptText)return;await stopVoiceInput();if(!active())newThread();const t=active();t.messages.push({role:'user',content:promptText});if(t.title==='Új beszélgetés')t.title=promptText.slice(0,54);t.updatedAt=new Date().toISOString();$('prompt').value='';busy=true;$('send').disabled=true;$('stop').hidden=state.settings.provider==='local';$('stop').disabled=state.settings.provider==='local';persist();render();status('A CHASE válasz készít…');try{const messages=[{role:'system',content:'Te a CHASE AI vagy. Magyarul válaszolj, ha a felhasználó magyarul ír. Légy pontos, életkornak megfelelő és őszinte. Ne állítsd, hogy eszközműveletet hajtottál végre, ha nem kaptál visszaigazolást. Ha nincs hozzáférésed egy képességhez, mondd el.'},...t.messages.slice(-24).map(m=>({role:m.role,content:m.content}))];const answer=state.settings.provider==='local'?await requestLocal(messages):await requestRemote(messages);if(!answer.trim())throw new Error('A szolgáltató üres választ adott.');t.messages.push({role:'assistant',content:answer});t.updatedAt=new Date().toISOString();persist();render();status('Válasz megérkezett.')}catch(e){if(e.name==='AbortError'){status('A kérés megszakítva.');}else{status('Hiba: '+e.message);t.messages.push({role:'assistant',content:'Nem sikerült választ kapnom: '+e.message});persist();render()}}finally{busy=false;activeRemoteController=null;$('send').disabled=false;$('stop').disabled=true;$('stop').hidden=true}};
