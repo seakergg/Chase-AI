@@ -2,6 +2,8 @@ package ai.chase.assistant
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -15,6 +17,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -103,6 +106,7 @@ internal fun SkillsScreen(
     onActivateSkill: (String) -> Unit
 ) {
     val generator = remember { OpenAiImageGenerator() }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var apiKey by remember { mutableStateOf("") }
     var imagePrompt by remember { mutableStateOf("") }
     var imageSize by remember { mutableStateOf("1024x1024") }
@@ -110,6 +114,23 @@ internal fun SkillsScreen(
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("A képgenerálás külön API-hozzáférést igényel.") }
     val scope = rememberCoroutineScope()
+    val saveImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val selectedImage = image
+        if (uri != null && selectedImage != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            if (!selectedImage.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                                throw IllegalStateException("A PNG mentése nem sikerült.")
+                            }
+                        } ?: throw IllegalStateException("A célfájl nem nyitható meg.")
+                    }
+                }
+                status = result.fold({ "A kép mentése sikerült." }, { it.message ?: "A kép mentése nem sikerült." })
+            }
+        }
+    }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("CHASE skillek", style = MaterialTheme.typography.headlineSmall)
@@ -180,6 +201,9 @@ internal fun SkillsScreen(
                 contentDescription = "A CHASE által generált kép",
                 modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp)
             )
+            OutlinedButton(onClick = { saveImageLauncher.launch("chase-generated.png") }, modifier = Modifier.fillMaxWidth()) {
+                Text("Kép mentése…")
+            }
         }
     }
 }
