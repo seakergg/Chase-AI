@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -20,6 +21,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.documentfile.provider.DocumentFile
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -196,6 +198,7 @@ private fun ChaseApp() {
     var busy by remember { mutableStateOf(false) }
     var generating by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
+    var showFiles by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -261,9 +264,8 @@ private fun ChaseApp() {
                             },
                             enabled = messages.isNotEmpty() && !busy
                         ) { Text("Új chat") }
-                        TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) {
-                            Text("Modell")
-                        }
+                        TextButton(onClick = { showFiles = !showFiles }) { Text(if (showFiles) "Chat" else "Fájlok") }
+                        if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
                     }
                 )
             },
@@ -342,7 +344,8 @@ private fun ChaseApp() {
                 }
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
+            if (showFiles) FileWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
+            else Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(status, style = MaterialTheme.typography.bodySmall)
@@ -386,5 +389,155 @@ private fun ChaseApp() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun FileWorkspaceScreen(modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val resolver = context.contentResolver
+    val prefs = remember { context.getSharedPreferences("chase-file-workspace", Context.MODE_PRIVATE) }
+    var root by remember { mutableStateOf(prefs.getString("tree_uri", null)?.let { DocumentFile.fromTreeUri(context, Uri.parse(it)) }) }
+    var path by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    val current = path.lastOrNull() ?: root
+    var entries by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    var editorFile by remember { mutableStateOf<DocumentFile?>(null) }
+    var editorText by remember { mutableStateOf("") }
+    var newFileName by remember { mutableStateOf("uj-fajl.txt") }
+    var showCreate by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<DocumentFile?>(null) }
+    var message by remember { mutableStateOf("Válassz egy mappát a fájlok eléréséhez.") }
+    val scope = rememberCoroutineScope()
+
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching {
+                resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                prefs.edit().putString("tree_uri", uri.toString()).apply()
+                root = DocumentFile.fromTreeUri(context, uri)
+                path = emptyList()
+                message = "Mappahozzáférés engedélyezve."
+            }.onFailure { message = it.message ?: "A mappa megnyitása nem sikerült." }
+        }
+    }
+
+    LaunchedEffect(current?.uri?.toString()) {
+        entries = if (current != null) withContext(Dispatchers.IO) {
+            runCatching { current.listFiles().sortedWith(compareBy<DocumentFile>({ !it.isDirectory }, { it.name?.lowercase() ?: "" })) }.getOrDefault(emptyList())
+        } else emptyList()
+    }
+
+    Column(modifier.padding(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Fájlkezelő", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = { folderPicker.launch(root?.uri) }) { Text(if (root == null) "Mappa megnyitása" else "Mappa váltása") }
+        }
+        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (root != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { path = emptyList() }, enabled = path.isNotEmpty()) { Text("Gyökér") }
+                TextButton(onClick = { if (path.isNotEmpty()) path = path.dropLast(1) }, enabled = path.isNotEmpty()) { Text("Vissza") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { newFileName = "uj-fajl.txt"; showCreate = true }) { Text("Új fájl") }
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(entries) { file ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).clickable {
+                            if (file.isDirectory) path = path + file
+                            else scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        require(file.length() <= 1048576L) { "A fájl túl nagy az előnézethez (max. 1 MB)." }
+                                        resolver.openInputStream(file.uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                                            ?: throw IllegalStateException("A fájl nem olvasható.")
+                                    }
+                                }
+                                result.onSuccess { editorFile = file; editorText = it; message = "Szerkesztés: " + (file.name ?: "") }
+                                    .onFailure { message = it.message ?: "A fájl megnyitása nem sikerült." }
+                            }
+                        }.padding(vertical = 10.dp)) {
+                            Text((if (file.isDirectory) "📁 " else "📄 ") + (file.name ?: "Névtelen"))
+                            Text(if (file.isDirectory) "Mappa" else file.length().toString() + " bájt · szöveges előnézet", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = { deleteTarget = file }) { Text("Törlés") }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        } else {
+            Spacer(Modifier.height(18.dp))
+            Text("A CHASE csak az általad kiválasztott mappához fér hozzá. A hozzáférést az Android beállításaiban visszavonhatod.")
+        }
+    }
+
+    if (showCreate) AlertDialog(
+        onDismissRequest = { showCreate = false },
+        title = { Text("Új szövegfájl") },
+        text = { OutlinedTextField(value = newFileName, onValueChange = { newFileName = it }, singleLine = true, label = { Text("Fájlnév") }) },
+        confirmButton = {
+            TextButton(onClick = {
+                val name = newFileName.trim()
+                if (name.isBlank() || name.contains("/")) message = "Adj meg érvényes fájlnevet."
+                else scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val parent = current ?: throw IllegalStateException("Nincs kiválasztott mappa.")
+                            require(parent.findFile(name) == null) { "Ilyen nevű fájl már létezik." }
+                            val created = parent.createFile("text/plain", name) ?: throw IllegalStateException("A fájl nem hozható létre.")
+                            resolver.openOutputStream(created.uri, "wt")?.use { it.write(ByteArray(0)) }
+                            created
+                        }
+                    }
+                    result.onSuccess { message = "Fájl létrehozva: " + (it.name ?: ""); showCreate = false }
+                        .onFailure { message = it.message ?: "A fájl létrehozása nem sikerült." }
+                    entries = current?.listFiles()?.sortedWith(compareBy<DocumentFile>({ !it.isDirectory }, { it.name?.lowercase() ?: "" })) ?: emptyList()
+                }
+            }) { Text("Létrehozás") }
+        },
+        dismissButton = { TextButton(onClick = { showCreate = false }) { Text("Mégse") } }
+    )
+
+    editorFile?.let { file ->
+        AlertDialog(
+            onDismissRequest = { editorFile = null },
+            title = { Text(file.name ?: "Fájl szerkesztése") },
+            text = { OutlinedTextField(value = editorText, onValueChange = { editorText = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 420.dp), minLines = 8) },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                resolver.openOutputStream(file.uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use { it.write(editorText) }
+                                    ?: throw IllegalStateException("A fájl nem írható.")
+                            }
+                        }
+                        result.onSuccess { message = "Mentve: " + (file.name ?: ""); editorFile = null }
+                            .onFailure { message = it.message ?: "A mentés nem sikerült." }
+                    }
+                }) { Text("Mentés") }
+            },
+            dismissButton = { TextButton(onClick = { editorFile = null }) { Text("Bezárás") } }
+        )
+    }
+
+    deleteTarget?.let { file ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Fájl törlése?") },
+            text = { Text("Biztosan törlöd ezt: " + (file.name ?: "névtelen") + "?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        val deleted = withContext(Dispatchers.IO) { runCatching { file.delete() }.getOrDefault(false) }
+                        message = if (deleted) "Elem törölve." else "A törlés nem sikerült."
+                        deleteTarget = null
+                        entries = current?.listFiles()?.sortedWith(compareBy<DocumentFile>({ !it.isDirectory }, { it.name?.lowercase() ?: "" })) ?: emptyList()
+                    }
+                }) { Text("Törlés") }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Mégse") } }
+        )
     }
 }
