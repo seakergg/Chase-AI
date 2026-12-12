@@ -410,7 +410,7 @@ private fun ChaseApp() {
                 try {
                     val pdfText = withContext(Dispatchers.IO) { PdfTextReader.extract(context, uri) }
                     require(pdfText.isNotBlank()) { "A PDF-ben nem található kijelölhető szöveg. A szkennelt PDF-hez OCR szükséges." }
-                    messages.add(ChatMessage(false, "PDF felolvasása: $pdfText"))
+                    messages.add(ChatMessage(false, "PDF felolvasása elindult. A teljes dokumentumot a beszédmotor olvassa fel."))
                     if (!ttsReady) throw IllegalStateException("A magyar beszédmotor még nem áll készen.")
                     tts.stop()
                     pdfText.chunked(2800).forEachIndexed { index, part ->
