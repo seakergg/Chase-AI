@@ -227,3 +227,24 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows provider runtime must support OpenAI-compatible local endpoints and protect credentials.
+const providerRuntime = fs.readFileSync('windows-native/Services/OpenAiCompatibleRuntime.cs', 'utf8');
+const providerStore = fs.readFileSync('windows-native/Services/ProviderSettingsStore.cs', 'utf8');
+const settingsWindow = fs.readFileSync('windows-native/SettingsWindow.xaml', 'utf8');
+const mainWindow = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['OpenAI-compatible chat completions', providerRuntime.includes('/chat/completions') && providerRuntime.includes('choices')],
+  ['bounded Windows chat history', providerRuntime.includes('TakeLast(20)') && providerRuntime.includes('12000')],
+  ['request cancellation support', providerRuntime.includes('cancellationToken')],
+  ['DPAPI current-user encryption', providerStore.includes('DataProtectionScope.CurrentUser') && providerStore.includes('ProtectedData.Protect')],
+  ['local-only HTTP policy', providerStore.includes('uri.IsLoopback') && providerStore.includes('HTTPS kell')],
+  ['provider settings UI', settingsWindow.includes('ApiKeyBox') && mainWindow.includes('Settings_Click')],
+  ['default local Ollama endpoint', providerStore.includes('http://localhost:11434/v1')]
+]) {
+  if (!ok) {
+    console.error('Windows provider runtime is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
