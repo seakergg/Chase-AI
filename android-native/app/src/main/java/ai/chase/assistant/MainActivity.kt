@@ -265,6 +265,7 @@ private fun ChaseApp() {
                             onClick = {
                                 messages.clear()
                                 history.clear()
+                                activeSkillProjectContext = ""
                             },
                             enabled = messages.isNotEmpty() && !busy
                         ) { Text("Új chat") }
@@ -360,7 +361,8 @@ private fun ChaseApp() {
                 activeSkillId = skillId
                 activeSkillProjectContext = projectContext
                 showSkills = false
-                status = "Aktív skill: " + (ChaseSkills.all.firstOrNull { it.id == skillId }?.name ?: "Alapmód")
+                status = "Aktív skill: " + (ChaseSkills.all.firstOrNull { it.id == skillId }?.name ?: "Alapmód") +
+                    if (projectContext.isBlank()) " · projektfájlok nélkül" else " · projektfájl-kontextus csatolva"
             }
             else Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
