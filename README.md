@@ -11,6 +11,7 @@ The first runnable browser prototype is in `site/index.html`. The product is nam
 - Responsive standalone chat UI.
 - Local conversation history, rename/delete, JSON export and validated import.
 - Provider choices: browser-local WebLLM, OpenAI API, and OpenAI-compatible endpoints (for example Ollama / LM Studio with CORS configured).
+- User-configurable generation settings: response token budget (128–32768, subject to model/device limits), conversation context window (1–200 messages), temperature, and custom personality/work-style instructions.
 - API keys are held only in page memory and are excluded from local storage and exports.
 - Remote request timeout and cancellation.
 - Explicit Hungarian voice dictation and optional browser/native Android speech playback. In a Capacitor native build, the speech-recognition adapter requests permission after the user starts dictation. Recognized text is inserted into the composer and is never sent automatically.
@@ -37,7 +38,7 @@ Serve the `site` directory over HTTPS or localhost and open the page. WebGPU and
 CHASE must request permissions when needed, keep credentials out of source control, and wait for explicit operation results before reporting success. Destructive, financial, account-security, and message-sending actions require appropriate confirmation. It must not bypass OS security, silently collect private data, or claim literally unlimited access.
 
 ## Current limitations
-This is a browser prototype, not yet a signed/installable Android release or finished desktop app. Native Android speech-recognition and text-to-speech adapters are included, but they have not yet been verified on physical devices. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and speech behavior require real-device verification.
+This is a browser prototype, not yet a signed/installable Android release or finished desktop app. The local model currently runs through browser WebGPU; it is not yet a dedicated native Android inference engine, and offline operation on the Moto G15 is not verified. Native Android speech-recognition and text-to-speech adapters are included, but they have not yet been verified on physical devices. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and speech behavior require real-device verification.
 
 - Optional, user-triggered Hungarian speech playback for assistant replies through browser speech synthesis or the Capacitor Android text-to-speech adapter. Playback never starts automatically and can be stopped from the same message control.
 
