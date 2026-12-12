@@ -17,10 +17,10 @@
         <StackPanel DockPanel.Dock="Top">
           <TextBlock Text="CHASE" FontSize="25" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
           <TextBlock Text="WINDOWS 11" FontSize="10" Foreground="{StaticResource MutedText}" Margin="0,2,0,28"/>
-          <Button Content="Új beszélgetés" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-          <Button Content="Programozás" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-          <Button Content="Fájlok" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-          <Button Content="Beállítások" Padding="12,9" HorizontalContentAlignment="Left"/>
+          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Új beszélgetés" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Programozás" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Fájlok" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button IsEnabled="False" ToolTip="A Windows kliens következő fejlesztési fázisában érkezik" Content="Beállítások" Padding="12,9" HorizontalContentAlignment="Left"/>
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="Preview · 0.1.0" Foreground="{StaticResource MutedText}" FontSize="11"/>
       </DockPanel>
