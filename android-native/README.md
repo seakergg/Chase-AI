@@ -35,3 +35,7 @@ The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Andro
 
 ### Programming skill: selected project files
 The Programming skill can read up to four files explicitly selected with Android's document picker. Files are read as UTF-8 text, binary content is rejected, and combined prompt context is capped at 4,000 characters. The contents are passed directly to the local model and are not uploaded or persisted by this feature. This is read-only context: automatic file modification, patch application and command/test execution are not yet implemented.
+
+
+### Saving generated code
+In Programming mode, assistant replies containing a fenced code block expose a save action. CHASE exports the first fenced block as UTF-8 through Android's `CreateDocument` flow, suggesting an extension based on the language tag. The user chooses the destination and filename; the feature does not overwrite existing files or execute generated code.
