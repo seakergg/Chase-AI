@@ -12,11 +12,12 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 - Removing a model deletes only the app-private copy; the original user file is not deleted.
 - llama.cpp is fetched from the pinned upstream revision `bbad387cf9a58ed19722e3a14ea7bdf35331f067` during the Android CMake build; its GGML submodule is fetched with it.
 - JNI bridge for CPU model loading, chat-template formatting, prompt tokenization, token sampling and local text generation.
+- Generated token pieces are forwarded through a Kotlin callback to the Compose chat bubble as inference runs; cancellation remains available during streaming.
 - Android supports arm64-v8a and x86_64 builds. The initial runtime uses a conservative 2,048-token context and up to four CPU threads.
 
 ## Runtime notes
 - This is the first functional JNI inference integration; it must still pass the Android CI build and be tested on physical devices before being called release-ready.
-- The initial backend uses CPU inference. GPU offload, streamed token UI, and hardware-specific memory tuning are subsequent stages.
+- The initial backend uses CPU inference. GPU offload and hardware-specific memory tuning are subsequent stages. Token streaming is implemented but still requires Android CI and physical-device validation.
 - GGUF compatibility depends on the architecture and operators supported by the pinned llama.cpp revision. Large models may exceed device memory; start with a small quantized model.
 - The runtime does not bypass Android permissions, hardware limits, or model/provider policies.
 
