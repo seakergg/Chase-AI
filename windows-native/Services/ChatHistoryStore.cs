@@ -6,6 +6,7 @@ namespace Chase.Windows.Services;
 
 public static class ChatHistoryStore
 {
+    private sealed record SavedConversation(string Id, string Title, DateTimeOffset CreatedAt, List<ChatMessage> Messages);
     private static readonly string HistoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CHASE", "chat-history.json");
     private const int MaxConversations = 100;
