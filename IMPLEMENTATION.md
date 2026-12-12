@@ -19,3 +19,6 @@
 - Bluetooth microphone routing and earbud controls need real-device testing.
 - Always-on/background listening, headset gesture activation, native Android actions, cloud sync, desktop-native tools, and a distributable Android release are not implemented yet.
 - This is a standalone preview, not a finished Android or desktop application.
+
+## Optional speech output
+Assistant messages expose a per-message **Felolvasás** control only when the browser provides `speechSynthesis`. Playback uses the `hu-HU` language tag, prefers an installed Hungarian voice when available, and is user-initiated only. The same control stops the active utterance. Playback is cancelled when a new prompt is submitted, the user switches conversations, or the page is hidden/unloaded. Browser/WebView support and voice availability vary by device; native Android TTS is not yet implemented or device-tested.
