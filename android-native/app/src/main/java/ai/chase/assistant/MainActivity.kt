@@ -342,17 +342,40 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ChaseApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val library = remember { ModelLibrary(context) }
+    val history = remember { ChatHistoryStore(context) }
+    val engine = remember { runCatching { LlamaCppEngine() }.getOrNull() }
+    val messages = remember {
+        mutableStateListOf<ChatMessage>().apply { addAll(history.load()) }
+    }
+    var selectedModel by remember { mutableStateOf(library.savedModel()) }
+    var prompt by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
+    var showFiles by remember { mutableStateOf(false) }
+    var showGitHub by remember { mutableStateOf(false) }
+    var showSkills by remember { mutableStateOf(false) }
+    var activeSkillId by remember { mutableStateOf("") }
+    var activeSkillProjectContext by remember { mutableStateOf("") }
+    var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
+    var yoloMode by remember { mutableStateOf(context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
     var voiceMode by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
+    val ttsHolder = remember { arrayOfNulls<TextToSpeech>(1) }
     val tts = remember {
         TextToSpeech(context) { result ->
             ttsReady = result == TextToSpeech.SUCCESS
             if (result == TextToSpeech.SUCCESS) {
-                tts.setLanguage(Locale.forLanguageTag("hu-HU"))
-                tts.setSpeechRate(1.0f)
+                ttsHolder[0]?.setLanguage(Locale.forLanguageTag("hu-HU"))
+                ttsHolder[0]?.setSpeechRate(1.0f)
             }
         }
     }
+    SideEffect { ttsHolder[0] = tts }
     val speechBuffer = remember { StringBuilder() }
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -379,26 +402,7 @@ private fun ChaseApp() {
     DisposableEffect(tts) {
         onDispose { tts.stop(); tts.shutdown() }
     }
-    val library = remember { ModelLibrary(context) }
-    val history = remember { ChatHistoryStore(context) }
-    val engine = remember { runCatching { LlamaCppEngine() }.getOrNull() }
-    val messages = remember {
-        mutableStateListOf<ChatMessage>().apply { addAll(history.load()) }
-    }
-    var selectedModel by remember { mutableStateOf(library.savedModel()) }
-    var prompt by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var generating by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
-    var showFiles by remember { mutableStateOf(false) }
-    var showGitHub by remember { mutableStateOf(false) }
-    var showSkills by remember { mutableStateOf(false) }
-    var activeSkillId by remember { mutableStateOf("") }
-    var activeSkillProjectContext by remember { mutableStateOf("") }
-    var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
-    var yoloMode by remember { mutableStateOf(context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
-    val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
+
 
     LaunchedEffect(messages.size) {
         history.save(messages.toList())
