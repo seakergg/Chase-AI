@@ -515,6 +515,14 @@ private fun ChaseApp() {
                         TextButton(onClick = { showGitHub = !showGitHub; showFiles = false; showSkills = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
                         TextButton(onClick = { showFiles = !showFiles; showGitHub = false; showSkills = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
                         TextButton(onClick = { showSkills = !showSkills; showGitHub = false; showFiles = false }) { Text(if (showSkills) "Chat" else "Skillek") }
+                        TextButton(onClick = {
+                            val enableVoice = !voiceMode
+                            voiceMode = enableVoice
+                            if (!enableVoice) { tts.stop(); speechBuffer.clear() }
+                            status = if (enableVoice) "Hívásmód aktív: a CHASE beszéd közben is folyamatosan válaszol." else "Hívásmód kikapcsolva."
+                        }) { Text(if (voiceMode) "Hívás: BE" else "Hívás") }
+                        TextButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !busy) { Text("PDF felolvasása") }
+                        if (voiceMode) TextButton(onClick = { tts.stop(); speechBuffer.clear(); status = "A felolvasás leállt." }) { Text("Beszéd leállítása") }
                         if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
                     }
                 )
