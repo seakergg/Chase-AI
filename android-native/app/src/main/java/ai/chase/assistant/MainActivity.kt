@@ -443,7 +443,7 @@ private fun ChaseApp() {
         }
     }
     DisposableEffect(tts) {
-        onDispose { voiceAutoListen = false; tts.stop(); tts.shutdown() }
+        onDispose { tts.stop(); tts.shutdown() }
     }
 
 
