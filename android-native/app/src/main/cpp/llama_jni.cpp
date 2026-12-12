@@ -94,7 +94,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeLoad(JNIEnv *env, jobject, jstring 
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jobjectArray jhistory_roles, jobjectArray jhistory_contents, jint max_tokens) {
+Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jobjectArray jhistory_roles, jobjectArray jhistory_contents, jobject callback, jint max_tokens) {
     std::lock_guard<std::mutex> lock(g_mutex);
     g_cancel.store(false);
     if (!g_model || !g_context) {
@@ -193,6 +193,13 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
     llama_sampler_chain_add(sampler, llama_sampler_init_temp(0.75f));
     llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
 
+    jclass callback_class = callback ? env->GetObjectClass(callback) : nullptr;
+    jmethodID on_token_method = callback_class ? env->GetMethodID(callback_class, "onToken", "(Ljava/lang/String;)V") : nullptr;
+    if (!on_token_method) {
+        throw_java(env, "A token callback nem érhető el.");
+        return nullptr;
+    }
+
     std::string output;
     llama_pos position = token_count;
     const int limit = std::max(1, std::min(1024, static_cast<int>(max_tokens)));
@@ -207,7 +214,15 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
             piece.resize(static_cast<size_t>(-piece_size) + 1);
             piece_size = llama_token_to_piece(vocab, token, piece.data(), static_cast<int32_t>(piece.size()), 0, false);
         }
-        if (piece_size > 0) output.append(piece.data(), static_cast<size_t>(piece_size));
+        if (piece_size > 0) {
+            output.append(piece.data(), static_cast<size_t>(piece_size));
+            jstring chunk = env->NewStringUTF(std::string(piece.data(), static_cast<size_t>(piece_size)).c_str());
+            if (chunk) {
+                env->CallVoidMethod(callback, on_token_method, chunk);
+                env->DeleteLocalRef(chunk);
+            }
+            if (env->ExceptionCheck()) break;
+        }
 
         if (position + 1 >= static_cast<llama_pos>(llama_n_ctx(g_context))) break;
         std::vector<llama_token> next{token};
