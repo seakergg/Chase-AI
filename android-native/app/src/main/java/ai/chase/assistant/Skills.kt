@@ -2,6 +2,9 @@ package ai.chase.assistant
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.util.Base64
@@ -18,10 +21,34 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+
+
+private fun readProjectTextFile(context: android.content.Context, uri: Uri): Pair<String, String> {
+    val resolver = context.contentResolver
+    val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }?.takeIf { it.isNotBlank() } ?: "project-file"
+
+    val output = ByteArrayOutputStream()
+    resolver.openInputStream(uri)?.use { input ->
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= 24000) { "A fájl túl nagy a skill kontextusához (max. 24 KB): $name" }
+            output.write(buffer, 0, count)
+        }
+    } ?: throw IllegalStateException("A fájl nem olvasható: $name")
+
+    val content = String(output.toByteArray(), Charsets.UTF_8)
+    require(!content.contains('\u0000')) { "Bináris fájl nem csatolható: $name" }
+    return name to content
+}
 
 data class ChaseSkill(
     val id: String,
@@ -103,7 +130,7 @@ class OpenAiImageGenerator {
 internal fun SkillsScreen(
     modifier: Modifier = Modifier,
     activeSkillId: String,
-    onActivateSkill: (String) -> Unit
+    onActivateSkill: (String, String) -> Unit
 ) {
     val generator = remember { OpenAiImageGenerator() }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -111,9 +138,30 @@ internal fun SkillsScreen(
     var imagePrompt by remember { mutableStateOf("") }
     var imageSize by remember { mutableStateOf("1024x1024") }
     var image by remember { mutableStateOf<Bitmap?>(null) }
+    var selectedProjectFiles by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("A képgenerálás külön API-hozzáférést igényel.") }
     val scope = rememberCoroutineScope()
+    val projectFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        scope.launch {
+            busy = true
+            status = "Projektfájlok beolvasása…"
+            try {
+                val loaded = withContext(Dispatchers.IO) { uris.take(4).map { readProjectTextFile(context, it) } }
+                var remaining = 4000
+                selectedProjectFiles = loaded.mapNotNull { (name, content) ->
+                    if (remaining <= 0) return@mapNotNull null
+                    val clipped = content.take(remaining)
+                    remaining -= clipped.length
+                    name to clipped
+                }
+                status = if (selectedProjectFiles.isEmpty()) "Nem választottál ki szöveges fájlt."
+                    else "Projektfájlok csatolva: ${selectedProjectFiles.size}. A tartalom csak a programozási kéréshez kerül átadásra."
+            } catch (error: Exception) {
+                status = error.message ?: "A projektfájlok beolvasása nem sikerült."
+            } finally { busy = false }
+        }
+    }
     val saveImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
         val selectedImage = image
         if (uri != null && selectedImage != null) {
@@ -141,8 +189,23 @@ internal fun SkillsScreen(
                     Text(skill.name, style = MaterialTheme.typography.titleMedium)
                     Text(skill.description, style = MaterialTheme.typography.bodySmall)
                     if (skill.id == "programming") {
-                        Button(onClick = { onActivateSkill(skill.id) }, enabled = activeSkillId != skill.id) {
-                            Text(if (activeSkillId == skill.id) "Aktív skill" else "Programozási mód aktiválása")
+                        OutlinedButton(onClick = { projectFilePicker.launch(arrayOf("*/*")) }, enabled = !busy) {
+                            Text("Projektfájlok csatolása")
+                        }
+                        if (selectedProjectFiles.isNotEmpty()) {
+                            Text("Csatolt fájlok: " + selectedProjectFiles.joinToString { it.first }, style = MaterialTheme.typography.labelSmall)
+                            Text("A modell legfeljebb 4000 karakter projektkódot kap meg. A fájlok nem kerülnek feltöltésre.", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { selectedProjectFiles = emptyList(); status = "Projektfájl-kontextus törölve." }) {
+                                Text("Csatolmányok törlése")
+                            }
+                        }
+                        Button(onClick = {
+                            val contextText = selectedProjectFiles.joinToString("\n\n") { (name, source) ->
+                                "### $name\n$source"
+                            }
+                            onActivateSkill(skill.id, contextText)
+                        }, enabled = activeSkillId != skill.id || selectedProjectFiles.isNotEmpty()) {
+                            Text(if (activeSkillId == skill.id) "Programozási mód frissítése" else "Programozási mód aktiválása")
                         }
                     } else {
                         Text("A képgenerálás külön műveletként használható lent.", style = MaterialTheme.typography.labelSmall)
