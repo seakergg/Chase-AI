@@ -334,14 +334,14 @@ const androidGradle = fs.readFileSync('android-native/app/build.gradle.kts', 'ut
 for (const [label, ok] of [
   ['native Android TTS engine', androidMainActivity.includes('TextToSpeech(context)')],
   ['Hungarian speech locale', androidMainActivity.includes('hu-HU')],
-  ['opt-in call mode toggle', androidMainActivity.includes('voiceMode = !voiceMode')],
+  ['opt-in call mode toggle', androidMainActivity.includes('val enableVoice = !voiceMode')],
   ['streaming speech chunks', androidMainActivity.includes('speechBuffer.append(token)') && androidMainActivity.includes('TextToSpeech.QUEUE_ADD')],
   ['speech cancellation', androidMainActivity.includes('tts.stop()') && androidMainActivity.includes('speechBuffer.clear()')],
   ['PDF document picker', androidMainActivity.includes('application/pdf')],
   ['PDF text extraction', androidPdfReader.includes('PDFTextStripper') && androidPdfReader.includes('PDDocument.load')],
   ['long PDF reading chunking', androidMainActivity.includes('pdfText.chunked(2800)')],
   ['PDF reader dependency', androidGradle.includes('com.tom-roush:pdfbox-android:2.0.27.0')],
-  ['extended native response budget', androidEngine.includes('NativeTokenCallback(onToken), 1024)')
+  ['extended native response budget', androidEngine.includes('NativeTokenCallback(onToken), 1024)')]
 ]) {
   if (!ok) {
     console.error('Android voice/PDF support is missing ' + label + '.');
