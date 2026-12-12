@@ -227,3 +227,82 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows provider runtime must support OpenAI-compatible local endpoints and protect credentials.
+const providerRuntime = fs.readFileSync('windows-native/Services/OpenAiCompatibleRuntime.cs', 'utf8');
+const providerStore = fs.readFileSync('windows-native/Services/ProviderSettingsStore.cs', 'utf8');
+const settingsWindow = fs.readFileSync('windows-native/SettingsWindow.xaml', 'utf8');
+const mainWindow = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['OpenAI-compatible chat completions', providerRuntime.includes('/chat/completions') && providerRuntime.includes('choices')],
+  ['bounded Windows chat history', providerRuntime.includes('TakeLast(20)') && providerRuntime.includes('12000')],
+  ['request cancellation support', providerRuntime.includes('cancellationToken')],
+  ['DPAPI current-user encryption', providerStore.includes('DataProtectionScope.CurrentUser') && providerStore.includes('ProtectedData.Protect')],
+  ['local-only HTTP policy', providerStore.includes('uri.IsLoopback') && providerStore.includes('HTTPS kell')],
+  ['provider settings UI', settingsWindow.includes('ApiKeyBox') && mainWindow.includes('Settings_Click')],
+  ['default local Ollama endpoint', providerStore.includes('http://localhost:11434/v1')]
+]) {
+  if (!ok) {
+    console.error('Windows provider runtime is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
+
+// Windows chat controls: cancellation, timeout, and conversation reset.
+const windowsVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsXaml = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['Windows generation cancellation token', windowsVm.includes('CancellationTokenSource') && windowsVm.includes('_generationCancellation.Token')],
+  ['Windows bounded generation timeout', windowsVm.includes('TimeSpan.FromMinutes(2)')],
+  ['Windows cancel command and UI', windowsVm.includes('CancelCommand') && windowsXaml.includes('Content="Leállítás"')],
+  ['Windows new conversation command and UI', windowsVm.includes('StartNewChat') && windowsXaml.includes('NewChatCommand')],
+  ['Windows cancellation feedback', windowsVm.includes('OperationCanceledException') && windowsVm.includes('Generálás megszakítva')]
+]) {
+  if (!ok) {
+    console.error('Windows chat controls are missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
+
+// Windows conversation persistence is local, bounded, and independent of provider secrets.
+const windowsHistoryStore = fs.readFileSync('windows-native/Services/ChatHistoryStore.cs', 'utf8');
+const windowsHistoryVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+for (const [label, ok] of [
+  ['local app-data conversation path', windowsHistoryStore.includes('Environment.SpecialFolder.LocalApplicationData') && windowsHistoryStore.includes('"CHASE", "chat-history.json"')],
+  ['bounded persisted conversation and message counts', windowsHistoryStore.includes('MaxConversations = 100') && windowsHistoryStore.includes('MaxMessagesPerConversation = 300') && windowsHistoryStore.includes('TakeLast(MaxMessagesPerConversation)')],
+  ['bounded persisted message size', windowsHistoryStore.includes('40000') && windowsHistoryStore.includes('MaxFileBytes')],
+  ['atomic history file replacement', windowsHistoryStore.includes('File.Move(temporary, HistoryPath, true)')],
+  ['restore history on startup', windowsHistoryVm.includes('ChatHistoryStore.Load()')],
+  ['persist user and assistant messages', windowsHistoryVm.includes('PersistHistory();') && windowsHistoryVm.includes('ChatHistoryStore.Save(Conversations)')],
+  ['persist reset conversation', windowsHistoryVm.includes('StartNewChat()') && windowsHistoryVm.includes('Status = "Új beszélgetés";\n        PersistHistory();')]
+]) {
+  if (!ok) {
+    console.error('Windows conversation persistence is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
+
+// Windows multi-conversation history: bounded local sessions, legacy migration and UI navigation.
+const windowsConversationModel = fs.readFileSync('windows-native/Models/ChatConversation.cs', 'utf8');
+const windowsMultiStore = fs.readFileSync('windows-native/Services/ChatHistoryStore.cs', 'utf8');
+const windowsMultiVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsMultiXaml = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['conversation model with independent messages', windowsConversationModel.includes('ObservableCollection<ChatMessage> Messages')],
+  ['bounded conversation collection', windowsMultiStore.includes('MaxConversations = 100') && windowsMultiStore.includes('MaxMessagesPerConversation = 300')],
+  ['single-thread history migration', windowsMultiStore.includes('Korábbi beszélgetés') && windowsMultiStore.includes('TryGetProperty("Role"')],
+  ['multiple conversations restored', windowsMultiVm.includes('foreach (var conversation in ChatHistoryStore.Load())')],
+  ['conversation selection binding', windowsMultiXaml.includes('SelectedItem="{Binding CurrentConversation, Mode=TwoWay}"')],
+  ['create and delete conversation actions', windowsMultiVm.includes('DeleteCurrentChat') && windowsMultiXaml.includes('Command="{Binding DeleteChatCommand}"')],
+  ['selected conversation feeds runtime context', windowsMultiVm.includes('conversation.Messages.ToArray()')],
+  ['persist all conversations', windowsMultiVm.includes('ChatHistoryStore.Save(Conversations)')]
+]) {
+  if (!ok) {
+    console.error('Windows multi-conversation history is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
