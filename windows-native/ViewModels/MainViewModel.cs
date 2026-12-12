@@ -22,7 +22,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SendCommand = new RelayCommand(async () => await SendAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(Prompt));
         CancelCommand = new RelayCommand(CancelGeneration, () => IsBusy);
         NewChatCommand = new RelayCommand(StartNewChat, () => !IsBusy);
-        Messages.Add(new ChatMessage("assistant", "A CHASE Windows 11 felülete elindult. A Modellbeállításokban csatlakoztathatsz helyi Ollama- vagy LM Studio-szervert, illetve HTTPS-alapú OpenAI-kompatibilis szolgáltatót.", DateTimeOffset.Now));
+        var restored = ChatHistoryStore.Load();
+        if (restored.Count > 0)
+        {
+            foreach (var message in restored) Messages.Add(message);
+            Status = "A korábbi beszélgetés visszaállítva";
+        }
+        else
+        {
+            Messages.Add(new ChatMessage("assistant", "A CHASE Windows 11 felülete elindult. A Modellbeállításokban csatlakoztathatsz helyi Ollama- vagy LM Studio-szervert, illetve HTTPS-alapú OpenAI-kompatibilis szolgáltatót.", DateTimeOffset.Now));
+            PersistHistory();
+        }
     }
 
     public ObservableCollection<ChatMessage> Messages { get; } = [];
@@ -59,6 +69,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (text.Length == 0 || IsBusy) return;
         Prompt = string.Empty;
         Messages.Add(new ChatMessage("user", text, DateTimeOffset.Now));
+        PersistHistory();
         IsBusy = true;
         _generationCancellation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         Status = "CHASE válasza készül…";
@@ -80,6 +91,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         finally
         {
+            PersistHistory();
             _generationCancellation?.Dispose();
             _generationCancellation = null;
             IsBusy = false;
@@ -100,6 +112,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Messages.Add(new ChatMessage("assistant", "Új beszélgetés indult. Miben segíthetek?", DateTimeOffset.Now));
         Prompt = string.Empty;
         Status = "Új beszélgetés";
+        PersistHistory();
+    }
+
+    private void PersistHistory()
+    {
+        try { ChatHistoryStore.Save(Messages); }
+        catch (IOException) { Status = "A beszélgetés mentése nem sikerült"; }
+        catch (UnauthorizedAccessException) { Status = "Nincs jogosultság a beszélgetés mentéséhez"; }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
