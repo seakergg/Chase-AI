@@ -1,9 +1,9 @@
 {
-  "name": "nova-ai",
+  "name": "chase-ai",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Standalone cross-platform personal AI assistant",
+  "description": "CHASE AI — standalone Hungarian-first cross-platform personal AI assistant",
   "scripts": {
     "build": "node scripts/build-voice.mjs && node scripts/check.mjs",
     "check": "node scripts/check.mjs"
