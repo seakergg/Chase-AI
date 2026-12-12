@@ -204,8 +204,8 @@ internal fun SkillsScreen(
                                 "### $name\n$source"
                             }
                             onActivateSkill(skill.id, contextText)
-                        }, enabled = activeSkillId != skill.id || selectedProjectFiles.isNotEmpty()) {
-                            Text(if (activeSkillId == skill.id) "Programozási mód frissítése" else "Programozási mód aktiválása")
+                        }, enabled = !busy) {
+                            Text(if (activeSkillId == skill.id) "Programozási mód / kontextus frissítése" else "Programozási mód aktiválása")
                         }
                     } else {
                         Text("A képgenerálás külön műveletként használható lent.", style = MaterialTheme.typography.labelSmall)
