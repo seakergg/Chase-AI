@@ -27,6 +27,36 @@ import kotlinx.coroutines.withContext
 data class ChatMessage(val fromUser: Boolean, val text: String)
 data class LocalModel(val uri: Uri, val name: String, val sizeBytes: Long, val privatePath: String)
 
+private class ChatHistoryStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("chase-chat-history", Context.MODE_PRIVATE)
+
+    fun load(): List<ChatMessage> = runCatching {
+        val saved = prefs.getString("messages", null) ?: return emptyList()
+        val array = org.json.JSONArray(saved)
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val text = item.optString("text")
+                if (text.isNotBlank()) add(ChatMessage(item.optBoolean("fromUser"), text))
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    fun save(messages: List<ChatMessage>) {
+        val array = org.json.JSONArray()
+        messages.takeLast(200).forEach { message ->
+            array.put(org.json.JSONObject()
+                .put("fromUser", message.fromUser)
+                .put("text", message.text.take(12000)))
+        }
+        prefs.edit().putString("messages", array.toString()).apply()
+    }
+
+    fun clear() {
+        prefs.edit().remove("messages").apply()
+    }
+}
+
 /**
  * Native inference boundary. The UI never pretends that a model is loaded.
  * A llama.cpp/GGUF JNI backend will implement this interface in the next stage.
@@ -154,8 +184,11 @@ class MainActivity : ComponentActivity() {
 private fun ChaseApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val library = remember { ModelLibrary(context) }
+    val history = remember { ChatHistoryStore(context) }
     val engine = remember { runCatching { LlamaCppEngine() }.getOrNull() }
-    val messages = remember { mutableStateListOf<ChatMessage>() }
+    val messages = remember {
+        mutableStateListOf<ChatMessage>().apply { addAll(history.load()) }
+    }
     var selectedModel by remember { mutableStateOf(library.savedModel()) }
     var prompt by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -163,6 +196,10 @@ private fun ChaseApp() {
     var status by remember { mutableStateOf("CHASE AI – válassz egy GGUF modellt a helyi futtatáshoz.") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.size) {
+        history.save(messages.toList())
+    }
 
     LaunchedEffect(selectedModel?.privatePath, engine) {
         val model = selectedModel
@@ -211,6 +248,13 @@ private fun ChaseApp() {
                 TopAppBar(
                     title = { Column { Text("CHASE AI"); Text("Natív Android", style = MaterialTheme.typography.labelSmall) } },
                     actions = {
+                        TextButton(
+                            onClick = {
+                                messages.clear()
+                                history.clear()
+                            },
+                            enabled = messages.isNotEmpty() && !busy
+                        ) { Text("Új chat") }
                         TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) {
                             Text("Modell")
                         }
