@@ -216,7 +216,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
     std::vector<llama_chat_message> messages;
     messages.reserve(history_roles.size() + 2);
     std::string system_content = "You are CHASE, a helpful, honest, thoughtful AI assistant. Answer clearly and naturally.";
-    if (!skill_instruction.empty()) system_content += "\\n\\nActive skill instructions:\\n" + skill_instruction.substr(0, 6000);
+    if (!skill_instruction.empty()) system_content += "\n\nActive skill instructions:\n" + skill_instruction.substr(0, 6000);
     messages.push_back({"system", system_content.c_str()});
     for (size_t i = 0; i < history_roles.size(); ++i) {
         messages.push_back({history_roles[i].c_str(), history_contents[i].c_str()});
