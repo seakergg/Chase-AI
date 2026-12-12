@@ -49,7 +49,7 @@ class LlamaCppEngine : LocalInferenceEngine {
         }.asReversed()
         val roles = boundedMessages.map { if (it.fromUser) "user" else "assistant" }.toTypedArray()
         val contents = boundedMessages.map { it.text }.toTypedArray()
-        nativeGenerate(prompt, systemInstruction.take(6000), roles, contents, NativeTokenCallback(onToken), 384)
+        nativeGenerate(prompt, systemInstruction.take(6000), roles, contents, NativeTokenCallback(onToken), 1024)
     }
 
     fun cancel() {
