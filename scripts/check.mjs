@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('site/index.html', 'utf8');
-const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+const escapedStopSpeech = String.raw`\\nfunction stopSpeech`;\nif (html.includes(escapedStopSpeech)) {\n  console.error('site/index.html contains a literal escaped newline before stopSpeech.');\n  process.exitCode = 1;\n}\nconst scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 for (let i = 0; i < scripts.length; i++) {
   const attrs = scripts[i][1], source = scripts[i][2];
   if (!source.trim()) continue;
@@ -24,4 +24,4 @@ for (const file of ['site/voice-native.js', 'site/tts-native.js', 'scripts/build
     process.exitCode = 1;
   }
 }
-if (!process.exitCode) console.log('NOVA JavaScript syntax checks passed.');
+if (!process.exitCode) console.log('CHASE JavaScript syntax checks passed.');
