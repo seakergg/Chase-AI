@@ -59,7 +59,7 @@ private class ChatHistoryStore(context: Context) {
 
 /**
  * Native inference boundary. The UI never pretends that a model is loaded.
- * A llama.cpp/GGUF JNI backend will implement this interface in the next stage.
+ * The llama.cpp/GGUF JNI backend supplies recent conversation turns to the model.
  */
 interface LocalInferenceEngine {
     val isReady: Boolean
