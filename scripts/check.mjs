@@ -150,3 +150,23 @@ if (!nativeEngine.includes('systemInstruction: String') || !nativeSource.include
   console.error('Active skill instructions are not connected to the native model system prompt.');
   process.exitCode = 1;
 }
+
+
+// Programming skill project attachments are explicit, bounded and read-only.
+for (const [label, required] of [
+  ['multiple-document picker', 'ActivityResultContracts.OpenMultipleDocuments()'],
+  ['bounded project file count', 'uris.take(4)'],
+  ['bounded project context size', 'var remaining = 4000'],
+  ['binary-file rejection', "content.contains('\\u0000')"],
+  ['project context is marked in the request', '[CHASE_PROJECT_CONTEXT]'],
+  ['read-only project context promise', 'never claim they were modified automatically']
+]) {
+  if (!skillSource.includes(required) && !fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8').includes(required)) {
+    console.error('Programming skill is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+if (!nativeEngine.includes('if (hasProjectContext) 1200 else 6000') || !nativeEngine.includes('take(if (hasProjectContext) 4 else 8)')) {
+  console.error('Programming project context is missing its reduced history budget.');
+  process.exitCode = 1;
+}
