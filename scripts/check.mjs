@@ -306,3 +306,21 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows conversation search and rename remain local and immediately persisted.
+const windowsSearchVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsSearchXaml = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['conversation title and content search', windowsSearchVm.includes('FilteredConversations.Filter = FilterConversation') && windowsSearchVm.includes('conversation.Messages.Any(message => message.Content.Contains(query')],
+  ['case-insensitive conversation search', windowsSearchVm.includes('StringComparison.CurrentCultureIgnoreCase')],
+  ['search field bound to view model', windowsSearchXaml.includes('Text="{Binding ConversationSearch, UpdateSourceTrigger=PropertyChanged}"')],
+  ['rename action persists locally', windowsSearchVm.includes('RenameCurrentChat') && windowsSearchVm.includes('PersistHistory();')],
+  ['rename field and command UI', windowsSearchXaml.includes('Text="{Binding RenameTitle, UpdateSourceTrigger=PropertyChanged}"') && windowsSearchXaml.includes('Command="{Binding RenameChatCommand}"')],
+  ['bounded conversation title length', windowsSearchVm.includes('title.Length > 60')]
+]) {
+  if (!ok) {
+    console.error('Windows conversation search/rename is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
