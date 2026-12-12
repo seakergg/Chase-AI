@@ -265,3 +265,22 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows conversation persistence is local, bounded, and independent of provider secrets.
+const windowsHistoryStore = fs.readFileSync('windows-native/Services/ChatHistoryStore.cs', 'utf8');
+const windowsHistoryVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+for (const [label, ok] of [
+  ['local app-data conversation path', windowsHistoryStore.includes('Environment.SpecialFolder.LocalApplicationData') && windowsHistoryStore.includes('"CHASE", "chat-history.json"')],
+  ['bounded persisted message count', windowsHistoryStore.includes('MaxMessages = 300') && windowsHistoryStore.includes('TakeLast(MaxMessages)')],
+  ['bounded persisted message size', windowsHistoryStore.includes('40000') && windowsHistoryStore.includes('MaxFileBytes')],
+  ['atomic history file replacement', windowsHistoryStore.includes('File.Move(temporary, HistoryPath, true)')],
+  ['restore history on startup', windowsHistoryVm.includes('ChatHistoryStore.Load()')],
+  ['persist user and assistant messages', windowsHistoryVm.includes('PersistHistory();') && windowsHistoryVm.includes('ChatHistoryStore.Save(Messages)')],
+  ['persist reset conversation', windowsHistoryVm.includes('StartNewChat()') && windowsHistoryVm.includes('Status = "Új beszélgetés";\n        PersistHistory();')]
+]) {
+  if (!ok) {
+    console.error('Windows conversation persistence is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
