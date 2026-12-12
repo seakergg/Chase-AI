@@ -272,11 +272,11 @@ const windowsHistoryStore = fs.readFileSync('windows-native/Services/ChatHistory
 const windowsHistoryVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
 for (const [label, ok] of [
   ['local app-data conversation path', windowsHistoryStore.includes('Environment.SpecialFolder.LocalApplicationData') && windowsHistoryStore.includes('"CHASE", "chat-history.json"')],
-  ['bounded persisted message count', windowsHistoryStore.includes('MaxMessages = 300') && windowsHistoryStore.includes('TakeLast(MaxMessages)')],
+  ['bounded persisted conversation and message counts', windowsHistoryStore.includes('MaxConversations = 100') && windowsHistoryStore.includes('MaxMessagesPerConversation = 300') && windowsHistoryStore.includes('TakeLast(MaxMessagesPerConversation)')],
   ['bounded persisted message size', windowsHistoryStore.includes('40000') && windowsHistoryStore.includes('MaxFileBytes')],
   ['atomic history file replacement', windowsHistoryStore.includes('File.Move(temporary, HistoryPath, true)')],
   ['restore history on startup', windowsHistoryVm.includes('ChatHistoryStore.Load()')],
-  ['persist user and assistant messages', windowsHistoryVm.includes('PersistHistory();') && windowsHistoryVm.includes('ChatHistoryStore.Save(Messages)')],
+  ['persist user and assistant messages', windowsHistoryVm.includes('PersistHistory();') && windowsHistoryVm.includes('ChatHistoryStore.Save(Conversations)')],
   ['persist reset conversation', windowsHistoryVm.includes('StartNewChat()') && windowsHistoryVm.includes('Status = "Új beszélgetés";\n        PersistHistory();')]
 ]) {
   if (!ok) {
