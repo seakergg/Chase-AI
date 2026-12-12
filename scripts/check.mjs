@@ -126,3 +126,27 @@ if (!androidManifest.includes('android.permission.INTERNET')) {
   console.error('Android manifest is missing the Internet permission for GitHub HTTPS.');
   process.exitCode = 1;
 }
+
+
+// Native skill registry: programming mode must reach the llama.cpp system prompt.
+const skillSource = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/Skills.kt', 'utf8');
+for (const [label, required] of [
+  ['programming skill', 'id = "programming"'],
+  ['programming guidance', 'You are CHASE\'s programming specialist'],
+  ['image generation skill', 'id = "image"'],
+  ['OpenAI image generation endpoint', 'https://api.openai.com/v1/images/generations'],
+  ['current GPT Image model', 'gpt-image-2.6-flare'],
+  ['non-persistent API key handling', 'var apiKey by remember { mutableStateOf("") }'],
+  ['image export flow', 'ActivityResultContracts.CreateDocument("image/png")']
+]) {
+  if (!skillSource.includes(required)) {
+    console.error('Native skills are missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+const nativeEngine = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/LlamaCppEngine.kt', 'utf8');
+const nativeSource = fs.readFileSync('android-native/app/src/main/cpp/llama_jni.cpp', 'utf8');
+if (!nativeEngine.includes('systemInstruction: String') || !nativeSource.includes('Active skill instructions:')) {
+  console.error('Active skill instructions are not connected to the native model system prompt.');
+  process.exitCode = 1;
+}
