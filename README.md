@@ -7,6 +7,7 @@ Standalone, Hungarian-first, cross-platform personal AI assistant. This reposito
 The first runnable browser prototype is in `site/index.html`. The product is named CHASE AI.
 
 ### Included
+- Rebranded product identity: CHASE AI (the legacy NOVA storage/export identifiers remain supported to preserve existing conversations).
 - Responsive standalone chat UI.
 - Local conversation history, rename/delete, JSON export and validated import.
 - Provider choices: browser-local WebLLM, OpenAI API, and OpenAI-compatible endpoints (for example Ollama / LM Studio with CORS configured).
@@ -27,7 +28,7 @@ Serve the `site` directory over HTTPS or localhost and open the page. WebGPU and
 
 ## Roadmap
 1. Stabilize the conversation/provider runtime and add automated tests.
-2. Add opt-in speech output and robust voice-session handling.
+2. Add native Android text-to-speech and robust voice-session handling.
 3. Build the Capacitor Android app and test it on real devices, including the Motorola Moto G15 and Bluetooth headset routing.
 4. Add permission-gated Android capabilities and user-confirmed actions.
 5. Add desktop packaging and cross-device sync.
