@@ -153,7 +153,7 @@ internal fun SkillsScreen(
 
         HorizontalDivider()
         Text("Képgenerálás", style = MaterialTheme.typography.titleLarge)
-        Text("A CHASE az OpenAI képgeneráló szolgáltatását használja. Az API-kulcsot csak a memóriában tartjuk; nem mentjük el.", style = MaterialTheme.typography.bodySmall)
+        Text("A CHASE az OpenAI képgeneráló szolgáltatását használja. Az API-kulcsot csak a memóriában tartjuk; nem mentjük el. Csak jogosultan használt kulcsot adj meg. Az API-használat díjköteles lehet, a hozzáférést és számlázást a fiók tulajdonosa kezelje.", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(
             value = apiKey,
             onValueChange = { apiKey = it },
