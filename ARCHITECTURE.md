@@ -27,3 +27,7 @@ Browser preview uses feature-detected Web Speech API. Capacitor builds load a se
 
 ## Integration
 SeakR integration should remain a thin optional layer: reuse CHASE runtime packages, provide a SeakR authentication adapter, isolate per-user memory and credentials, and retain a feature-flagged rollback path. Do not replace existing SeakR AI until standalone CHASE passes automated and real-device tests.
+
+
+## Skills
+Skills are modular capabilities with a stable ID, user-facing description and bounded system instruction. The first Android skills are programming assistance (prompt injection into the selected local model) and image generation (an explicit OpenAI Images API adapter). Provider credentials remain user-supplied and ephemeral. A future tool-capable skill runtime should expose typed tools with permission checks, confirmation policy, cancellation and structured results rather than pretending that prompt instructions alone can edit files or run commands.
