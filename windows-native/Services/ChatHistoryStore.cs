@@ -9,7 +9,7 @@ public static class ChatHistoryStore
     private static readonly string HistoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CHASE", "chat-history.json");
     private const int MaxMessages = 300;
-    private const long MaxFileBytes = 5 * 1024 * 1024;
+    private const long MaxFileBytes = 16 * 1024 * 1024;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
 
     public static IReadOnlyList<ChatMessage> Load()
@@ -32,7 +32,9 @@ public static class ChatHistoryStore
 
     public static void Save(IEnumerable<ChatMessage> messages)
     {
-        var snapshot = messages.TakeLast(MaxMessages).ToArray();
+        var snapshot = messages.TakeLast(MaxMessages)
+            .Select(message => message with { Content = message.Content.Length > 40000 ? message.Content[^40000..] : message.Content })
+            .ToArray();
         var directory = Path.GetDirectoryName(HistoryPath)!;
         Directory.CreateDirectory(directory);
         var temporary = HistoryPath + ".tmp";
