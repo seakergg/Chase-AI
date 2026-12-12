@@ -202,6 +202,7 @@ private fun ChaseApp() {
     var showGitHub by remember { mutableStateOf(false) }
     var showSkills by remember { mutableStateOf(false) }
     var activeSkillId by remember { mutableStateOf("") }
+    var activeSkillProjectContext by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -318,7 +319,10 @@ private fun ChaseApp() {
                                             messages.add(ChatMessage(false, ""))
                                             val mainHandler = Handler(Looper.getMainLooper())
                                             val systemInstruction = ChaseSkills.all.firstOrNull { it.id == activeSkillId }?.systemInstruction.orEmpty()
-                                            val finalResponse = activeEngine.generate(text, priorMessages, systemInstruction) { token ->
+                                            val requestText = if (activeSkillId == "programming" && activeSkillProjectContext.isNotBlank()) {
+                                                "[CHASE_PROJECT_CONTEXT]\nThe following source files were explicitly selected by the user. Use them as read-only project context; propose changes as patches or complete replacement files, and never claim they were modified automatically.\n\n$activeSkillProjectContext\n\nUser request:\n$text"
+                                            } else text
+                                            val finalResponse = activeEngine.generate(requestText, priorMessages, systemInstruction) { token ->
                                                 mainHandler.post {
                                                     if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
                                                         val current = messages[assistantIndex]
@@ -352,8 +356,9 @@ private fun ChaseApp() {
         ) { padding ->
             if (showGitHub) GitHubWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
             else if (showFiles) FileWorkspaceScreen(Modifier.fillMaxSize().padding(padding))
-            else if (showSkills) SkillsScreen(Modifier.fillMaxSize().padding(padding), activeSkillId) { skillId ->
+            else if (showSkills) SkillsScreen(Modifier.fillMaxSize().padding(padding), activeSkillId) { skillId, projectContext ->
                 activeSkillId = skillId
+                activeSkillProjectContext = projectContext
                 showSkills = false
                 status = "Aktív skill: " + (ChaseSkills.all.firstOrNull { it.id == skillId }?.name ?: "Alapmód")
             }
