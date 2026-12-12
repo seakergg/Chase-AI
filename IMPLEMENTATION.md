@@ -1,4 +1,4 @@
-# NOVA preview implementation
+# CHASE preview implementation
 
 ## Included
 - Standalone responsive browser UI in `site/index.html`.
