@@ -5,6 +5,8 @@ import java.io.File
 import java.io.FileOutputStream
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -64,7 +66,7 @@ private class ChatHistoryStore(context: Context) {
 interface LocalInferenceEngine {
     val isReady: Boolean
     suspend fun load(modelPath: String)
-    suspend fun generate(prompt: String, history: List<ChatMessage>): String
+    suspend fun generate(prompt: String, history: List<ChatMessage>, onToken: (String) -> Unit): String
 }
 
 
@@ -301,10 +303,25 @@ private fun ChaseApp() {
                                                 ?: throw IllegalStateException("A natív AI-motor nem tölthető be.")
                                             if (!activeEngine.isReady) throw IllegalStateException("Nincs betöltött helyi modell. Válassz egy érvényes GGUF-fájlt.")
                                             val priorMessages = messages.dropLast(1).toList()
-                                            messages.add(ChatMessage(false, activeEngine.generate(text, priorMessages)))
+                                            val assistantIndex = messages.size
+                                            messages.add(ChatMessage(false, ""))
+                                            val mainHandler = Handler(Looper.getMainLooper())
+                                            activeEngine.generate(text, priorMessages) { token ->
+                                                mainHandler.post {
+                                                    if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
+                                                        val current = messages[assistantIndex]
+                                                        messages[assistantIndex] = current.copy(text = current.text + token)
+                                                    }
+                                                }
+                                            }
                                         } catch (error: Exception) {
                                             status = error.message ?: "A helyi modell nem érhető el."
-                                            messages.add(ChatMessage(false, "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"))
+                                            val errorText = "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"
+                                            if (messages.lastOrNull()?.fromUser == false && messages.lastOrNull()?.text.isNullOrEmpty()) {
+                                                messages[messages.lastIndex] = ChatMessage(false, errorText)
+                                            } else {
+                                                messages.add(ChatMessage(false, errorText))
+                                            }
                                         } finally {
                                             generating = false
                                             busy = false
