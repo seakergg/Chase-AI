@@ -1,4 +1,4 @@
-# NOVA AI architecture
+# CHASE AI architecture
 
 ## Components
 - **Client shell:** responsive conversation UI, settings, task timeline, memory manager, and connection status.
@@ -26,4 +26,4 @@ Treat earbuds as standard Bluetooth audio devices and use Android audio routing 
 Browser preview uses feature-detected Web Speech API. Capacitor builds load a separate adapter using `@capacitor-community/speech-recognition`; it checks availability and permissions after the user presses the microphone control. Recognition writes into the composer and never submits automatically. It is a visible foreground session, not always-on listening.
 
 ## Integration
-SeakR integration should remain a thin optional layer: reuse NOVA runtime packages, provide a SeakR authentication adapter, isolate per-user memory and credentials, and retain a feature-flagged rollback path. Do not replace existing SeakR AI until standalone NOVA passes automated and real-device tests.
+SeakR integration should remain a thin optional layer: reuse CHASE runtime packages, provide a SeakR authentication adapter, isolate per-user memory and credentials, and retain a feature-flagged rollback path. Do not replace existing SeakR AI until standalone CHASE passes automated and real-device tests.
