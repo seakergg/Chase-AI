@@ -71,7 +71,7 @@ $('rename').onclick=()=>{const t=active();if(!t)return;const name=prompt('Beszé
 $('delete').onclick=()=>{const t=active();if(!t||!confirm('Törlöd ezt a beszélgetést?'))return;stopSpeech();state.threads=state.threads.filter(x=>x.id!==t.id);state.activeId=state.threads[0]?.id||null;persist();render()};
 let speechRecognition=null,voiceActive=false,voiceBase='',voiceHadError=false,nativeVoice=null,nativeVoiceMode=false,voiceSessionId=0;
 function setVoiceState(active,label){voiceActive=active;$('voiceInput').setAttribute('aria-pressed',String(active));$('voiceInput').textContent=active?'■ Diktálás leállítása':'🎙 Diktálás';$('voiceInput').title=active?'Diktálás leállítása':'Magyar diktálás indítása';if(label)status(label)}
-async function stopVoiceInput(){voiceSessionId++;if(nativeVoiceMode&&nativeVoice){const adapter=nativeVoice;nativeVoiceMode=false;nativeVoice=null;try{await adapter.stopNativeDictation()}catch(error){status('A natív diktálás leállítása nem sikerült: '+error.message)}finally{setVoiceState(false)}}else if(speechRecognition&&voiceActive){try{speechRecognition.stop()}catch{setVoiceState(false)}}else{nativeVoiceMode=false;setVoiceState(false)}}
+async function stopVoiceInput(){voiceSessionId++;if(nativeVoiceMode&&nativeVoice){const adapter=nativeVoice;nativeVoiceMode=false;nativeVoice=null;try{await adapter.stopNativeDictation()}catch(error){status('A natív diktálás leállítása nem sikerült: '+error.message)}finally{setVoiceState(false)}}else if(speechRecognition&&voiceActive){const recognition=speechRecognition;speechRecognition=null;try{recognition.stop()}catch{}setVoiceState(false)}else{nativeVoiceMode=false;setVoiceState(false)}}
 function applyVoiceText(spoken){const clean=String(spoken||'').trim();if(!clean)return;const combined=[voiceBase,clean].filter(Boolean).join(voiceBase&&clean?' ':'');$('prompt').value=combined.slice(0,12000)}
 async function startNativeVoice(session){
  nativeVoiceMode=true;
@@ -84,14 +84,14 @@ async function startNativeVoice(session){
  });
  if(session!==voiceSessionId){await adapter.stopNativeDictation();return}
 }
-async function startBrowserVoice(){
+async function startBrowserVoice(session){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognition)throw new Error('Ez a böngésző nem támogatja a beszédfelismerést.');
  const recognition=new SpeechRecognition();speechRecognition=recognition;voiceBase=$('prompt').value.trim();recognition.lang='hu-HU';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
- recognition.onstart=()=>setVoiceState(true,'Mikrofon aktív – beszélj magyarul. A szöveg csak az üzenetmezőbe kerül, nem küldöm el automatikusan.');
- recognition.onresult=event=>{let finalText='',interimText='';for(let i=0;i<event.results.length;i++){const part=event.results[i][0]?.transcript||'';if(event.results[i].isFinal)finalText+=part;else interimText+=part}applyVoiceText(finalText+interimText)};
- recognition.onerror=event=>{voiceHadError=true;const messages={'not-allowed':'A mikrofonengedélyt a böngésző vagy a rendszer letiltotta.','service-not-allowed':'A beszédfelismerési szolgáltatás nem engedélyezett.','no-speech':'Nem érzékeltem beszédet. Próbáld újra.','network':'Hálózati hiba történt a beszédfelismerés közben.','audio-capture':'Nem érhető el mikrofon. Ellenőrizd a csatlakoztatott eszközt.','aborted':'A diktálás megszakadt.'};setVoiceState(false,messages[event.error]||('Beszédfelismerési hiba: '+event.error))};
- recognition.onend=()=>{setVoiceState(false);if(speechRecognition===recognition)speechRecognition=null;if(!voiceHadError&&$('prompt').value.trim())status('Diktálás befejezve. Ellenőrizd a szöveget, majd te küldheted el.')};
+ recognition.onstart=()=>{if(session!==voiceSessionId){try{recognition.stop()}catch{}return}setVoiceState(true,'Mikrofon aktív – beszélj magyarul. A szöveg csak az üzenetmezőbe kerül, nem küldöm el automatikusan.')};
+ recognition.onresult=event=>{if(session!==voiceSessionId)return;let finalText='',interimText='';for(let i=0;i<event.results.length;i++){const part=event.results[i][0]?.transcript||'';if(event.results[i].isFinal)finalText+=part;else interimText+=part}applyVoiceText(finalText+interimText)};
+ recognition.onerror=event=>{if(session!==voiceSessionId)return;voiceHadError=true;const messages={'not-allowed':'A mikrofonengedélyt a böngésző vagy a rendszer letiltotta.','service-not-allowed':'A beszédfelismerési szolgáltatás nem engedélyezett.','no-speech':'Nem érzékeltem beszédet. Próbáld újra.','network':'Hálózati hiba történt a beszédfelismerés közben.','audio-capture':'Nem érhető el mikrofon. Ellenőrizd a csatlakoztatott eszközt.','aborted':'A diktálás megszakadt.'};setVoiceState(false,messages[event.error]||('Beszédfelismerési hiba: '+event.error))};
+ recognition.onend=()=>{if(session!==voiceSessionId)return;setVoiceState(false);if(speechRecognition===recognition)speechRecognition=null;if(!voiceHadError&&$('prompt').value.trim())status('Diktálás befejezve. Ellenőrizd a szöveget, majd te küldheted el.')};
  recognition.start();
 }
 function initVoiceInput(){
@@ -102,7 +102,7 @@ function initVoiceInput(){
   if(voiceActive){await stopVoiceInput();return}
   if(busy){status('Várd meg a folyamatban lévő választ a diktálás indításához.');return}
   voiceHadError=false;voiceBase=$('prompt').value.trim();const session=++voiceSessionId;setVoiceState(true,nativeCapable?'Android beszédfelismerés előkészítése…':'Magyar beszédfelismerés indítása…');
-  try{if(nativeCapable)await startNativeVoice(session);else if(session===voiceSessionId)await startBrowserVoice()}
+  try{if(nativeCapable)await startNativeVoice(session);else if(session===voiceSessionId)await startBrowserVoice(session)}
   catch(error){if(session===voiceSessionId){nativeVoiceMode=false;nativeVoice=null;setVoiceState(false,'Nem sikerült elindítani a diktálást: '+(error.message||String(error)))}}
  };
 }
