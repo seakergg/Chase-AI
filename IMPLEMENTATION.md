@@ -26,3 +26,11 @@ Assistant messages expose a per-message **Felolvasás** control only when the br
 
 ## Native Android speech output
 The Capacitor Android path uses `@capacitor-community/text-to-speech` 6.x (Capacitor 7-compatible). It checks whether `hu-HU` is reported as supported before speaking, uses a flush queue so a new utterance replaces an old one, and exposes an explicit stop control. The plugin's `speak()` promise resolves when playback ends; actual Android engine availability and Bluetooth audio routing still require device verification.
+
+
+## Native Android skills (first stage)
+- Skills screen and registry for programming and image generation.
+- Programming skill instructions are passed through Kotlin/JNI into the llama.cpp system message.
+- Image generation uses the OpenAI Images API with `gpt-image-2.6-flare`; the API key is held only in Compose screen state and is not persisted. Generated images can be exported as PNG using Android's document picker.
+- The programming skill is currently a specialist prompt, not yet an autonomous agent with permissioned file editing, terminal execution or test-running tools.
+- Image generation requires a separately authorized API key and may incur API charges; it is not included automatically with a ChatGPT subscription.
