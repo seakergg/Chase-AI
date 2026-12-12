@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -340,6 +342,43 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ChaseApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var voiceMode by remember { mutableStateOf(false) }
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember {
+        TextToSpeech(context) { result ->
+            ttsReady = result == TextToSpeech.SUCCESS
+            if (result == TextToSpeech.SUCCESS) {
+                tts.setLanguage(Locale.forLanguageTag("hu-HU"))
+                tts.setSpeechRate(1.0f)
+            }
+        }
+    }
+    val speechBuffer = remember { StringBuilder() }
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                status = "PDF szövegének feldolgozása…"
+                busy = true
+                try {
+                    val pdfText = withContext(Dispatchers.IO) { PdfTextReader.extract(context, uri) }
+                    require(pdfText.isNotBlank()) { "A PDF-ben nem található kijelölhető szöveg. A szkennelt PDF-hez OCR szükséges." }
+                    messages.add(ChatMessage(false, "PDF felolvasása: $pdfText"))
+                    if (!ttsReady) throw IllegalStateException("A magyar beszédmotor még nem áll készen.")
+                    tts.stop()
+                    pdfText.chunked(2800).forEachIndexed { index, part ->
+                        tts.speak(part, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "chase-pdf-$index")
+                    }
+                    voiceMode = true
+                    status = "A PDF felolvasása folyamatban. A Leállítás gombbal megszakítható."
+                } catch (error: Exception) {
+                    status = error.message ?: "A PDF felolvasása nem sikerült."
+                } finally { busy = false }
+            }
+        }
+    }
+    DisposableEffect(tts) {
+        onDispose { tts.stop(); tts.shutdown() }
+    }
     val library = remember { ModelLibrary(context) }
     val history = remember { ChatHistoryStore(context) }
     val engine = remember { runCatching { LlamaCppEngine() }.getOrNull() }
@@ -473,7 +512,9 @@ private fun ChaseApp() {
                             OutlinedButton(
                                 onClick = {
                                     engine?.cancel()
-                                    status = "A generálás megszakítása folyamatban…"
+                                    tts.stop()
+                                    speechBuffer.clear()
+                                    status = "A generálás és a beszéd megszakítása folyamatban…"
                                 }
                             ) { Text("Leállítás") }
                         } else {
@@ -503,14 +544,41 @@ YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit ea
                                                 val accessNote = if (yoloMode) "The selected source files are project context. If changes are needed, emit complete CHASE_FILE blocks for the user's chosen workspace." else "Use these as read-only project context; propose changes but do not claim they were applied."
                                                 "[CHASE_PROJECT_CONTEXT]\nThe following source files were explicitly selected by the user. " + accessNote + "\n\n$activeSkillProjectContext\n\nUser request:\n$text"
                                             } else text
+                                            if (voiceMode) { tts.stop(); speechBuffer.clear() }
+                                            fun queueSpeechChunks(force: Boolean = false) {
+                                                if (!voiceMode || !ttsReady) return
+                                                while (speechBuffer.isNotEmpty()) {
+                                                    val current = speechBuffer.toString()
+                                                    val boundary = if (force || current.length >= 220) {
+                                                        val candidates = listOf(current.lastIndexOf('.'), current.lastIndexOf('!'), current.lastIndexOf('?'), current.lastIndexOf('\n'), current.lastIndexOf(','))
+                                                        val found = candidates.maxOrNull() ?: -1
+                                                        if (found >= 60) found + 1 else if (current.length >= 220) 200 else -1
+                                                    } else -1
+                                                    if (boundary < 0) break
+                                                    val chunk = current.substring(0, boundary).trim()
+                                                    speechBuffer.delete(0, boundary)
+                                                    if (chunk.isNotBlank()) tts.speak(chunk, TextToSpeech.QUEUE_ADD, null, "chase-" + System.nanoTime())
+                                                    if (!force && speechBuffer.length < 220) break
+                                                }
+                                                if (force && speechBuffer.isNotEmpty()) {
+                                                    val tail = speechBuffer.toString().trim()
+                                                    speechBuffer.clear()
+                                                    if (tail.isNotBlank()) tts.speak(tail, TextToSpeech.QUEUE_ADD, null, "chase-" + System.nanoTime())
+                                                }
+                                            }
                                             val finalResponse = activeEngine.generate(requestText, priorMessages, systemInstruction) { token ->
                                                 mainHandler.post {
                                                     if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
                                                         val current = messages[assistantIndex]
                                                         messages[assistantIndex] = current.copy(text = current.text + token)
                                                     }
+                                                    if (voiceMode) {
+                                                        speechBuffer.append(token)
+                                                        queueSpeechChunks()
+                                                    }
                                                 }
                                             }
+                                            mainHandler.post { queueSpeechChunks(force = true) }
                                             var displayedResponse = finalResponse
                                             if (activeSkillId == "programming" && yoloMode) {
                                                 val changes = parseYoloFileChanges(finalResponse)
