@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.speech.tts.TextToSpeech
+import android.speech.RecognizerIntent
+import android.content.Intent
 import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -363,6 +365,29 @@ private fun ChaseApp() {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
+    val voiceRecognitionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val recognized = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (recognized.isNotBlank()) {
+                prompt = recognized
+                status = "Beszédfelismerés kész. Ellenőrizd a felismert szöveget, majd küldd el."
+            } else status = "Nem sikerült felismerni a beszédet."
+        }
+    }
+    val startVoiceRecognition: () -> Unit = {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hu-HU")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hu-HU")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Mondd el, mit szeretnél a CHASE-től.")
+        }
+        runCatching { voiceRecognitionLauncher.launch(intent) }
+            .onFailure { status = "A beszédfelismerő nem érhető el ezen az eszközön." }
+    }
+    val microphonePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceRecognition() else status = "A mikrofonengedély nélkül a hangbevitel nem használható."
+    }
+
     var voiceMode by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
     val ttsHolder = remember { arrayOfNulls<TextToSpeech>(1) }
@@ -512,6 +537,12 @@ private fun ChaseApp() {
                                 }
                             }
                         )
+                        if (voiceMode) {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = { microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO) }
+                            ) { Text("Mikrofon") }
+                        }
                         if (generating) {
                             OutlinedButton(
                                 onClick = {
