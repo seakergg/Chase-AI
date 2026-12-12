@@ -4,23 +4,18 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 
 ## Implemented
 - Native Android activity and Compose chat UI.
-- Separate local-inference interface; the UI does not pretend a model is running.
-- Android system document picker for GGUF model selection.
-- GGUF magic-header validation before import.
-- Selected models are copied into the app-private `files/models` directory. The native runtime can therefore load a stable filesystem path instead of depending on a temporary document-provider URI.
-- Model name, size and private path are persisted across app restarts.
-- Removing a model from the library deletes only the app-private copy; it does not delete the user's original document.
-- Java and Kotlin compilation both target JVM 17.
+- GGUF document picker, GGUF magic-header validation and copy into app-private storage.
+- Model name and size persisted across app restarts.
+- Removing a model deletes only the app-private copy; the original user file is not deleted.
+- llama.cpp is fetched from the pinned upstream revision `bbad387cf9a58ed19722e3a14ea7bdf35331f067` during the Android CMake build; its GGML submodule is fetched with it.
+- JNI bridge for CPU model loading, chat-template formatting, prompt tokenization, token sampling and local text generation.
+- Android supports arm64-v8a and x86_64 builds. The initial runtime uses a conservative 2,048-token context and up to four CPU threads.
 
-## Current limitation
-The actual llama.cpp JNI runtime is **not integrated yet**. Model selection, validation and private-storage import are implemented, but selecting a model does not make the app capable of generating local answers. Do not describe the app as offline-capable until the JNI runtime is built and exercised on real Android hardware.
-
-## Next stages
-1. Pin and integrate a maintained llama.cpp Android-compatible source revision through CMake/NDK.
-2. Add JNI model load/unload, token streaming and generation cancellation.
-3. Add model-aware memory/context defaults and clear out-of-memory handling.
-4. Port conversation persistence, settings and native speech input/output.
-5. Test on the Moto G15 and at least one other Android device before declaring the Android release ready.
+## Runtime notes
+- This is the first functional JNI inference integration; it must still pass the Android CI build and be tested on physical devices before being called release-ready.
+- The initial backend uses CPU inference. GPU offload, streamed token UI, conversation context/history, cancellation controls, and hardware-specific memory tuning are subsequent stages.
+- GGUF compatibility depends on the architecture and operators supported by the pinned llama.cpp revision. Large models may exceed device memory; start with a small quantized model.
+- The runtime does not bypass Android permissions, hardware limits, or model/provider policies.
 
 ## Build
-The Android debug APK is built by the GitHub Actions workflow at `.github/workflows/android-debug.yml`.
+The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Android SDK, NDK and CMake, builds the native APK and uploads it as an artifact.
