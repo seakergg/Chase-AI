@@ -65,7 +65,7 @@ private fun firstCodeExportBlock(text: String): CodeExportBlock? {
 private data class YoloFileChange(val path: String, val content: String)
 
 private fun parseYoloFileChanges(response: String): List<YoloFileChange> {
-    val pattern = Regex("""<CHASE_FILE\s+path="([^"]+)">\s*\r?\n?([\s\S]*?)</CHASE_FILE>""")
+    val pattern = Regex("""<CHASE_FILE\s+path="([^"]+)">\r?\n([\s\S]*?)</CHASE_FILE>""")
     val matches = pattern.findAll(response).toList()
     require(matches.size <= 5) { "YOLO módban egyszerre legfeljebb 5 fájl módosítható." }
     val changes = matches.map { match ->
@@ -127,7 +127,7 @@ private fun applyYoloFileChanges(context: Context, changes: List<YoloFileChange>
         }
         var backup: DocumentFile? = null
         if (existing != null && originalBytes != null) {
-            val backupName = System.currentTimeMillis().toString() + "-" + name + ".bak"
+            val backupName = System.currentTimeMillis().toString() + "-" + backupNames.size + "-" + name + ".bak"
             backup = backupFolder.createFile("application/octet-stream", backupName)
                 ?: throw IllegalStateException("Nem készíthető biztonsági mentés: " + change.path)
             try {
@@ -494,7 +494,8 @@ YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit ea
                                             if (activeSkillId == "programming" && yoloMode) {
                                                 val changes = parseYoloFileChanges(finalResponse)
                                                 if (changes.isNotEmpty()) {
-                                                    val applyResult = withContext(Dispatchers.IO) { applyYoloFileChanges(context, changes) }
+                                                    val applyResult = runCatching { withContext(Dispatchers.IO) { applyYoloFileChanges(context, changes) } }
+                                                        .fold({ it }, { "YOLO mód: a módosítások nem lettek alkalmazva. " + (it.message ?: "Ismeretlen hiba.") })
                                                     status = applyResult
                                                     displayedResponse += "\n\n" + applyResult
                                                 }
