@@ -45,6 +45,33 @@ static size_t complete_utf8_prefix(const std::string &bytes) {
     return i;
 }
 
+static jstring utf8_to_jstring(JNIEnv *env, const std::string &bytes) {
+    std::vector<jchar> utf16;
+    utf16.reserve(bytes.size());
+    for (size_t i = 0; i < bytes.size();) {
+        const unsigned char lead = static_cast<unsigned char>(bytes[i]);
+        uint32_t codepoint = 0;
+        size_t width = 0;
+        if (lead <= 0x7F) { codepoint = lead; width = 1; }
+        else if ((lead & 0xE0) == 0xC0) { codepoint = lead & 0x1F; width = 2; }
+        else if ((lead & 0xF0) == 0xE0) { codepoint = lead & 0x0F; width = 3; }
+        else if ((lead & 0xF8) == 0xF0) { codepoint = lead & 0x07; width = 4; }
+        else { ++i; continue; }
+        if (i + width > bytes.size()) break;
+        for (size_t j = 1; j < width; ++j) {
+            codepoint = (codepoint << 6) | (static_cast<unsigned char>(bytes[i + j]) & 0x3F);
+        }
+        if (codepoint <= 0xFFFF) utf16.push_back(static_cast<jchar>(codepoint));
+        else if (codepoint <= 0x10FFFF) {
+            codepoint -= 0x10000;
+            utf16.push_back(static_cast<jchar>(0xD800 + (codepoint >> 10)));
+            utf16.push_back(static_cast<jchar>(0xDC00 + (codepoint & 0x3FF)));
+        }
+        i += width;
+    }
+    return env->NewString(utf16.data(), static_cast<jsize>(utf16.size()));
+}
+
 static bool decode_tokens(const std::vector<llama_token> &tokens, llama_pos start) {
     if (!g_context || tokens.empty()) return false;
     const int32_t batch_limit = static_cast<int32_t>(llama_n_batch(g_context));
@@ -248,7 +275,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
             if (safe_length > 0) {
                 const std::string safe_chunk = pending_utf8.substr(0, safe_length);
                 pending_utf8.erase(0, safe_length);
-                jstring chunk = env->NewStringUTF(safe_chunk.c_str());
+                jstring chunk = utf8_to_jstring(env, safe_chunk);
                 if (chunk) {
                     env->CallVoidMethod(callback, on_token_method, chunk);
                     env->DeleteLocalRef(chunk);
@@ -263,7 +290,9 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
         ++position;
     }
     if (!env->ExceptionCheck() && !pending_utf8.empty()) {
-        jstring final_chunk = env->NewStringUTF(pending_utf8.c_str());
+        const size_t final_length = complete_utf8_prefix(pending_utf8);
+        const std::string final_safe = pending_utf8.substr(0, final_length);
+        jstring final_chunk = final_safe.empty() ? nullptr : utf8_to_jstring(env, final_safe);
         if (final_chunk) {
             env->CallVoidMethod(callback, on_token_method, final_chunk);
             env->DeleteLocalRef(final_chunk);
@@ -272,7 +301,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
     llama_sampler_free(sampler);
     if (env->ExceptionCheck()) return nullptr;
     if (g_cancel.load()) output += "\n[Generálás megszakítva]";
-    return env->NewStringUTF(output.c_str());
+    return utf8_to_jstring(env, output);
 }
 
 extern "C" JNIEXPORT void JNICALL
