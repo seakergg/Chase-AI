@@ -31,3 +31,7 @@ The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Andro
 ## Native skills
 - **Programozás:** selectable programming-specialist system instructions are passed into the local llama.cpp model for code writing, debugging, refactoring and project guidance. This first stage is prompt-driven; autonomous tool calls, multi-file edits and build/test execution by the model are not yet wired into the skill runtime.
 - **Képgenerálás:** the Skills screen calls `POST /v1/images/generations` using `gpt-image-2.6-flare`, displays the returned PNG and lets the user export it through Android's document picker. An authorized OpenAI API key must be entered for the current screen session; it is not persisted. Image API usage may incur charges. Do not embed keys in source code or commit them.
+
+
+### Programming skill: selected project files
+The Programming skill can read up to four files explicitly selected with Android's document picker. Files are read as UTF-8 text, binary content is rejected, and combined prompt context is capped at 4,000 characters. The contents are passed directly to the local model and are not uploaded or persisted by this feature. This is read-only context: automatic file modification, patch application and command/test execution are not yet implemented.
