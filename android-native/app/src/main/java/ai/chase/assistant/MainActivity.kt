@@ -29,6 +29,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -378,11 +379,15 @@ private fun ChaseApp() {
             val recognized = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (recognized.isNotBlank()) {
                 prompt = recognized
-                status = "Beszédfelismerés kész. Ellenőrizd a felismert szöveget, majd küldd el."
-            } else status = "Nem sikerült felismerni a beszédet."
+                voiceListening = false
+                voiceTurnPending = true
+                pendingVoiceSend = true
+                status = "Beszéd felismerve, CHASE válaszol…"
+            } else { voiceListening = false; status = "Nem sikerült felismerni a beszédet." }
         }
     }
     val startVoiceRecognition: () -> Unit = {
+        voiceListening = true
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hu-HU")
@@ -390,13 +395,17 @@ private fun ChaseApp() {
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Mondd el, mit szeretnél a CHASE-től.")
         }
         runCatching { voiceRecognitionLauncher.launch(intent) }
-            .onFailure { status = "A beszédfelismerő nem érhető el ezen az eszközön." }
+            .onFailure { voiceListening = false; status = "A beszédfelismerő nem érhető el ezen az eszközön." }
     }
     val microphonePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startVoiceRecognition() else status = "A mikrofonengedély nélkül a hangbevitel nem használható."
+        if (granted) { voiceAutoListen = true; startVoiceRecognition() } else { voiceAutoListen = false; voiceMode = false; status = "A mikrofonengedély nélkül a hangbevitel nem használható." }
     }
 
     var voiceMode by remember { mutableStateOf(false) }
+    var voiceAutoListen by remember { mutableStateOf(false) }
+    var voiceListening by remember { mutableStateOf(false) }
+    var voiceTurnPending by remember { mutableStateOf(false) }
+    var pendingVoiceSend by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
     val ttsHolder = remember { arrayOfNulls<TextToSpeech>(1) }
     val tts = remember {
@@ -437,142 +446,9 @@ private fun ChaseApp() {
     }
 
 
-    LaunchedEffect(messages.size) {
-        history.save(messages.toList())
-    }
-
-    LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
-        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
-    }
-
-    LaunchedEffect(selectedModel?.privatePath, engine) {
-        val model = selectedModel
-        if (model != null) {
-            if (engine == null) {
-                status = "A natív llama.cpp könyvtár nem tölthető be ezen a builden."
-            } else {
-                busy = true
-                status = "Helyi modell betöltése…"
-                try {
-                    engine.load(model.privatePath)
-                    status = "A helyi modell készen áll. A válaszok ezen az eszközön futnak."
-                } catch (error: Exception) {
-                    status = error.message ?: "A modell betöltése nem sikerült."
-                } finally {
-                    busy = false
-                }
-            }
-        } else if (engine == null) {
-            status = "A natív AI-motor nem érhető el ebben a telepítésben."
-        }
-    }
-
-    val modelPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                busy = true
-                status = "GGUF modell ellenőrzése…"
-                try {
-                    selectedModel = library.inspectAndRemember(uri)
-                    status = "Modell importálva. Betöltés a natív llama.cpp motorba…"
-                } catch (error: Exception) {
-                    status = error.message ?: "A modellfájl ellenőrzése sikertelen."
-                } finally {
-                    busy = false
-                }
-            }
-        }
-    }
-
-
-    val codeExportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        val code = pendingCodeExport
-        pendingCodeExport = null
-        if (uri != null && code != null) {
-            scope.launch {
-                val result = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { output ->
-                            output.write(code.source.toByteArray(Charsets.UTF_8))
-                        } ?: throw IllegalStateException("A célfájl nem nyitható meg.")
-                    }
-                }
-                status = result.fold({ "A kódfájl mentése sikerült." }, { it.message ?: "A kódfájl mentése nem sikerült." })
-            }
-        }
-    }
-
-    MaterialTheme(colorScheme = darkColorScheme()) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Column { Text("CHASE AI"); Text("Natív Android", style = MaterialTheme.typography.labelSmall) } },
-                    actions = {
-                        TextButton(
-                            onClick = {
-                                messages.clear()
-                                history.clear()
-                                activeSkillProjectContext = ""
-                            },
-                            enabled = messages.isNotEmpty() && !busy
-                        ) { Text("Új chat") }
-                        TextButton(onClick = { showGitHub = !showGitHub; showFiles = false; showSkills = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
-                        TextButton(onClick = { showFiles = !showFiles; showGitHub = false; showSkills = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
-                        TextButton(onClick = { showSkills = !showSkills; showGitHub = false; showFiles = false }) { Text(if (showSkills) "Chat" else "Skillek") }
-                        TextButton(onClick = {
-                            val enableVoice = !voiceMode
-                            voiceMode = enableVoice
-                            if (!enableVoice) { tts.stop(); speechBuffer.clear() }
-                            status = if (enableVoice) "Hívásmód aktív: a CHASE beszéd közben is folyamatosan válaszol." else "Hívásmód kikapcsolva."
-                        }) { Text(if (voiceMode) "Hívás: BE" else "Hívás") }
-                        TextButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !busy) { Text("PDF felolvasása") }
-                        if (voiceMode) TextButton(onClick = { tts.stop(); speechBuffer.clear(); status = "A felolvasás leállt." }) { Text("Beszéd leállítása") }
-                        if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
-                    }
-                )
-            },
-            bottomBar = {
-                Surface(tonalElevation = 3.dp) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BasicTextField(
-                            value = prompt,
-                            onValueChange = { prompt = it },
-                            modifier = Modifier.weight(1f).padding(12.dp),
-                            enabled = !busy,
-                            decorationBox = { inner ->
-                                Box {
-                                    if (prompt.isEmpty()) Text("Írj a CHASE-nek…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    inner()
-                                }
-                            }
-                        )
-                        if (voiceMode) {
-                            TextButton(
-                                enabled = !busy,
-                                onClick = { microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO) }
-                            ) { Text("Mikrofon") }
-                        }
-                        if (generating) {
-                            OutlinedButton(
-                                onClick = {
-                                    engine?.cancel()
-                                    tts.stop()
-                                    speechBuffer.clear()
-                                    status = "A generálás és a beszéd megszakítása folyamatban…"
-                                }
-                            ) { Text("Leállítás") }
-                        } else {
-                            Button(
-                                enabled = prompt.isNotBlank() && !busy,
-                                onClick = {
+    val submitPrompt: () -> Unit = {
                                     val text = prompt.trim()
+                                    if (voiceMode) voiceTurnPending = true
                                     prompt = ""
                                     messages.add(ChatMessage(true, text))
                                     busy = true
@@ -668,9 +544,165 @@ YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit ea
                                             history.save(messages.toList())
                                             generating = false
                                             busy = false
+                                            if (voiceMode) voiceTurnPending = false
                                         }
                                     }
+    }
+
+    LaunchedEffect(pendingVoiceSend) {
+        if (pendingVoiceSend) {
+            pendingVoiceSend = false
+            submitPrompt()
+        }
+    }
+
+    LaunchedEffect(voiceMode, voiceAutoListen, busy, voiceTurnPending, voiceListening) {
+        if (voiceMode && voiceAutoListen && !busy && !voiceTurnPending && !voiceListening) {
+            while (tts.isSpeaking) delay(250)
+            delay(450)
+            if (voiceMode && voiceAutoListen && !busy && !voiceTurnPending && !voiceListening) {
+                startVoiceRecognition()
+                status = "Hívásmód: hallgatlak…"
+            }
+        }
+    }
+
+    LaunchedEffect(messages.size) {
+        history.save(messages.toList())
+    }
+
+    LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
+        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+    }
+
+    LaunchedEffect(selectedModel?.privatePath, engine) {
+        val model = selectedModel
+        if (model != null) {
+            if (engine == null) {
+                status = "A natív llama.cpp könyvtár nem tölthető be ezen a builden."
+            } else {
+                busy = true
+                status = "Helyi modell betöltése…"
+                try {
+                    engine.load(model.privatePath)
+                    status = "A helyi modell készen áll. A válaszok ezen az eszközön futnak."
+                } catch (error: Exception) {
+                    status = error.message ?: "A modell betöltése nem sikerült."
+                } finally {
+                    busy = false
+                }
+            }
+        } else if (engine == null) {
+            status = "A natív AI-motor nem érhető el ebben a telepítésben."
+        }
+    }
+
+    val modelPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                busy = true
+                status = "GGUF modell ellenőrzése…"
+                try {
+                    selectedModel = library.inspectAndRemember(uri)
+                    status = "Modell importálva. Betöltés a natív llama.cpp motorba…"
+                } catch (error: Exception) {
+                    status = error.message ?: "A modellfájl ellenőrzése sikertelen."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
+
+    val codeExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val code = pendingCodeExport
+        pendingCodeExport = null
+        if (uri != null && code != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(code.source.toByteArray(Charsets.UTF_8))
+                        } ?: throw IllegalStateException("A célfájl nem nyitható meg.")
+                    }
+                }
+                status = result.fold({ "A kódfájl mentése sikerült." }, { it.message ?: "A kódfájl mentése nem sikerült." })
+            }
+        }
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme()) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Column { Text("CHASE AI"); Text("Natív Android", style = MaterialTheme.typography.labelSmall) } },
+                    actions = {
+                        TextButton(
+                            onClick = {
+                                messages.clear()
+                                history.clear()
+                                activeSkillProjectContext = ""
+                            },
+                            enabled = messages.isNotEmpty() && !busy
+                        ) { Text("Új chat") }
+                        TextButton(onClick = { showGitHub = !showGitHub; showFiles = false; showSkills = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
+                        TextButton(onClick = { showFiles = !showFiles; showGitHub = false; showSkills = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
+                        TextButton(onClick = { showSkills = !showSkills; showGitHub = false; showFiles = false }) { Text(if (showSkills) "Chat" else "Skillek") }
+                        TextButton(onClick = {
+                            val enableVoice = !voiceMode
+                            voiceMode = enableVoice
+                            if (!enableVoice) { tts.stop(); speechBuffer.clear(); voiceAutoListen = false; voiceListening = false; voiceTurnPending = false }
+                            else microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                            status = if (enableVoice) "Hívásmód bekapcsolása…" else "Hívásmód kikapcsolva."
+                        }) { Text(if (voiceMode) "Hívás: BE" else "Hívás") }
+                        TextButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !busy) { Text("PDF felolvasása") }
+                        if (voiceMode) TextButton(onClick = { tts.stop(); speechBuffer.clear(); status = "A felolvasás leállt." }) { Text("Beszéd leállítása") }
+                        if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
+                    }
+                )
+            },
+            bottomBar = {
+                Surface(tonalElevation = 3.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = prompt,
+                            onValueChange = { prompt = it },
+                            modifier = Modifier.weight(1f).padding(12.dp),
+                            enabled = !busy,
+                            decorationBox = { inner ->
+                                Box {
+                                    if (prompt.isEmpty()) Text("Írj a CHASE-nek…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    inner()
                                 }
+                            }
+                        )
+                        if (voiceMode) {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = { microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO) }
+                            ) { Text("Mikrofon") }
+                        }
+                        if (generating) {
+                            OutlinedButton(
+                                onClick = {
+                                    engine?.cancel()
+                                    tts.stop()
+                                    speechBuffer.clear()
+                                    status = "A generálás és a beszéd megszakítása folyamatban…"
+                                }
+                            ) { Text("Leállítás") }
+                        } else {
+                            Button(
+                                enabled = prompt.isNotBlank() && !busy,
+                                onClick = submitPrompt
                             ) { Text("Küldés") }
                         }
                     }
