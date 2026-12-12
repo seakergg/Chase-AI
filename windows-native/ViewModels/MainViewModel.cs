@@ -1,0 +1,68 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+using Chase.Windows.Models;
+using Chase.Windows.Services;
+
+namespace Chase.Windows.ViewModels;
+
+public sealed class MainViewModel : INotifyPropertyChanged
+{
+    private readonly IAssistantRuntime _runtime;
+    private string _prompt = string.Empty;
+    private string _status = "Windows 11 preview · helyi AI-motor nincs csatlakoztatva";
+    private bool _isBusy;
+
+    public MainViewModel() : this(new UnconfiguredAssistantRuntime()) { }
+    public MainViewModel(IAssistantRuntime runtime)
+    {
+        _runtime = runtime;
+        SendCommand = new RelayCommand(async () => await SendAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(Prompt));
+        Messages.Add(new ChatMessage("assistant", "A CHASE Windows 11 felülete elindult. A beszélgetési motor és a modellkapcsolat következő fejlesztési fázisban érkezik.", DateTimeOffset.Now));
+    }
+
+    public ObservableCollection<ChatMessage> Messages { get; } = [];
+    public ICommand SendCommand { get; }
+    public string Prompt
+    {
+        get => _prompt;
+        set { if (_prompt == value) return; _prompt = value; OnPropertyChanged(); (SendCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
+    }
+    public string Status
+    {
+        get => _status;
+        private set { _status = value; OnPropertyChanged(); }
+    }
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set { _isBusy = value; OnPropertyChanged(); (SendCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
+    }
+
+    private async Task SendAsync()
+    {
+        var text = Prompt.Trim();
+        if (text.Length == 0 || IsBusy) return;
+        Prompt = string.Empty;
+        Messages.Add(new ChatMessage("user", text, DateTimeOffset.Now));
+        IsBusy = true;
+        Status = "CHASE runtime állapotának ellenőrzése…";
+        try
+        {
+            var response = await _runtime.GenerateAsync(text, Messages.ToArray(), CancellationToken.None);
+            Messages.Add(new ChatMessage("assistant", response, DateTimeOffset.Now));
+            Status = "Üzenet feldolgozva · Windows preview";
+        }
+        catch (Exception error)
+        {
+            Messages.Add(new ChatMessage("assistant", "A kérés nem teljesült: " + error.Message, DateTimeOffset.Now));
+            Status = "Hiba történt";
+        }
+        finally { IsBusy = false; }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+}
