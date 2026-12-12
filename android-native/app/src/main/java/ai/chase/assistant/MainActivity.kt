@@ -375,6 +375,7 @@ private fun ChaseApp() {
     val listState = rememberLazyListState()
 
     val voiceRecognitionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        voiceListening = false
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             val recognized = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (recognized.isNotBlank()) {
@@ -442,7 +443,7 @@ private fun ChaseApp() {
         }
     }
     DisposableEffect(tts) {
-        onDispose { tts.stop(); tts.shutdown() }
+        onDispose { voiceAutoListen = false; tts.stop(); tts.shutdown() }
     }
 
 
