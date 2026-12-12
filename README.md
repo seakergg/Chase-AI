@@ -1,0 +1,40 @@
+# NOVA AI
+
+Standalone, Hungarian-first, cross-platform personal AI assistant. This repository is the independent home of NOVA; it is no longer developed inside the SeakR source tree.
+
+## Current preview
+
+The first runnable browser prototype is in `site/index.html`.
+
+### Included
+- Responsive standalone chat UI.
+- Local conversation history, rename/delete, JSON export and validated import.
+- Provider choices: browser-local WebLLM, OpenAI API, and OpenAI-compatible endpoints (for example Ollama / LM Studio with CORS configured).
+- API keys are held only in page memory and are excluded from local storage and exports.
+- Remote request timeout and cancellation.
+- Explicit Hungarian voice dictation. In a Capacitor native build, the speech-recognition adapter requests permission after the user starts dictation. Recognized text is inserted into the composer and is never sent automatically.
+
+## Development
+
+Requirements: Node.js 22+ and npm.
+
+```sh
+npm install
+npm run build
+```
+
+Serve the `site` directory over HTTPS or localhost and open the page. WebGPU and browser speech recognition depend on browser/device support.
+
+## Roadmap
+1. Stabilize the conversation/provider runtime and add automated tests.
+2. Add opt-in speech output and robust voice-session handling.
+3. Build the Capacitor Android app and test it on real devices, including the Motorola Moto G15 and Bluetooth headset routing.
+4. Add permission-gated Android capabilities and user-confirmed actions.
+5. Add desktop packaging and cross-device sync.
+6. Integrate NOVA into SeakR AI only after the standalone application is stable and tested.
+
+## Security and honest capability boundaries
+NOVA must request permissions when needed, keep credentials out of source control, and wait for explicit operation results before reporting success. Destructive, financial, account-security, and message-sending actions require appropriate confirmation. It must not bypass OS security, silently collect private data, or claim literally unlimited access.
+
+## Current limitations
+This is a browser prototype, not yet a signed/installable Android release or finished desktop app. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and native speech recognition require real-device verification.
