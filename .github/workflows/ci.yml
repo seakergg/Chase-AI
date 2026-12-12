@@ -1,4 +1,4 @@
-name: NOVA checks
+name: CHASE checks
 on:
   push:
     branches: [main]
@@ -20,5 +20,5 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build and validate NOVA
+      - name: Build and validate CHASE
         run: npm run build
