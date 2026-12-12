@@ -1,24 +1,24 @@
 # CHASE Windows 11 preview
 
-This folder starts the native Windows desktop client using .NET 8 WPF. It is an initial Windows 11 shell, not a finished AI client.
+Native Windows desktop client built with .NET 8 WPF.
 
-## Included in this stage
-- Native Windows desktop window and responsive chat layout.
-- View-model and assistant-runtime interface separated from the UI.
-- Honest placeholder runtime: it reports that inference is not connected instead of fabricating an AI response.
-- Windows 11 manifest compatibility declaration.
-- Windows CI build workflow.
+## Current functionality
+- Native Windows 11 chat shell.
+- OpenAI-compatible chat-completions runtime for Ollama, LM Studio and compatible hosted providers.
+- Default local Ollama endpoint: `http://localhost:11434/v1`, model `qwen2.5:3b`.
+- Configure the endpoint, model and optional API key through **Modellbeállítások**.
+- API keys are encrypted with Windows DPAPI for the current Windows user and are not written in plaintext to the settings file.
+- Plain HTTP is accepted only for loopback/local Ollama endpoints; remote endpoints must use HTTPS.
+- Bounded conversation context (last 20 messages, 12,000 characters per message), request timeout and cancellation support.
 
-## Build
+## Build and run
 Install the .NET 8 SDK on Windows, then run:
-- dotnet build windows-native/Chase.Windows.csproj --configuration Release
-- dotnet run --project windows-native/Chase.Windows.csproj
+- `dotnet build windows-native/Chase.Windows.csproj --configuration Release`
+- `dotnet run --project windows-native/Chase.Windows.csproj`
 
-## Next stages
-1. Connect the shared CHASE conversation/runtime contract.
-2. Add local GGUF inference using the same pinned llama.cpp revision and bounded context policy as Android.
-3. Add Windows Credential Manager/DPAPI-backed provider secrets.
-4. Add user-selected workspace access, diff previews and the opt-in YOLO policy.
-5. Add notifications, speech and startup/background behavior only with explicit Windows permissions.
+For local inference, install Ollama separately, start its local server, and pull a model compatible with your device. No cloud API key is required for a local Ollama endpoint.
 
-The first version does not yet include model inference, GitHub actions, image generation, filesystem tools or voice input.
+## Still in development
+- Direct bundled llama.cpp/GGUF runtime (the current Windows client connects to an OpenAI-compatible endpoint).
+- Shared conversation sync with Android, image generation, speech, GitHub tools and workspace/YOLO integration.
+- Installer/package signing and physical Windows 11 device testing.
