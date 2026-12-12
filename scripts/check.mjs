@@ -29,4 +29,27 @@ for (const file of ['site/voice-native.js', 'site/tts-native.js', 'scripts/build
     process.exitCode = 1;
   }
 }
+
+// Guard the native voice lifecycle against accidental regressions.
+const voice = fs.readFileSync('site/voice-native.js', 'utf8');
+for (const [label, required] of [
+  ['permission check', 'SpeechRecognition.checkPermissions()'],
+  ['permission request', 'SpeechRecognition.requestPermissions()'],
+  ['session invalidation', 'sessionId++'],
+  ['stale-result guard', 'if (!isCurrent(currentSession))'],
+  ['native stop', 'SpeechRecognition.stop()'],
+  ['partial-result listener cleanup', "handle.remove().catch(() => {})"]
+]) {
+  if (!voice.includes(required)) {
+    console.error('site/voice-native.js is missing its ' + label + ' guard.');
+    process.exitCode = 1;
+  }
+}
+
+const tts = fs.readFileSync('site/tts-native.js', 'utf8');
+if (!tts.includes('currentRequest !== requestId') || !tts.includes('requestId++')) {
+  console.error('site/tts-native.js is missing its speech cancellation guard.');
+  process.exitCode = 1;
+}
+
 if (!process.exitCode) console.log('CHASE JavaScript syntax checks passed.');
