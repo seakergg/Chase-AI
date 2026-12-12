@@ -343,6 +343,7 @@ for (const [label, ok] of [
   ['PDF reader dependency', androidGradle.includes('com.tom-roush:pdfbox-android:2.0.27.0')],
   ['extended native response budget', androidEngine.includes('NativeTokenCallback(onToken), 1024)')],
   ['microphone speech recognition', androidMainActivity.includes('RecognizerIntent.ACTION_RECOGNIZE_SPEECH') && androidMainActivity.includes('microphonePermissionLauncher')],
+  ['in-app continuous speech recognizer', androidMainActivity.includes('SpeechRecognizer.createSpeechRecognizer(context)') && androidMainActivity.includes('setRecognitionListener') && androidMainActivity.includes('override fun onResults(results: Bundle?)')],
   ['automatic speech turn submission', androidMainActivity.includes('pendingVoiceSend = true') && androidMainActivity.includes('LaunchedEffect(pendingVoiceSend)') && androidMainActivity.includes('submitPrompt()')],
   ['hands-free listening loop', androidMainActivity.includes('LaunchedEffect(voiceMode, voiceAutoListen, busy, voiceTurnPending, voiceListening)') && androidMainActivity.includes('while (tts.isSpeaking) delay(250)')],
   ['voice mode waits for playback before listening', androidMainActivity.includes('if (voiceMode) voiceTurnPending = false')],
