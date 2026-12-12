@@ -159,7 +159,7 @@ for (const [label, required] of [
   ['bounded project context size', 'var remaining = 4000'],
   ['binary-file rejection', "content.contains('\\u0000')"],
   ['project context is marked in the request', '[CHASE_PROJECT_CONTEXT]'],
-  ['read-only project context promise', 'never claim they were modified automatically']
+  ['read-only project context promise', 'do not claim they were applied.']
 ]) {
   if (!skillSource.includes(required) && !fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8').includes(required)) {
     console.error('Programming skill is missing ' + label + '.');
