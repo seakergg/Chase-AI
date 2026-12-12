@@ -41,3 +41,10 @@ The Capacitor Android path uses `@capacitor-community/text-to-speech` 6.x (Capac
 - Up to four selected files are read as UTF-8; binary files and files above the per-file byte limit are rejected.
 - Total attached source context is capped at 4,000 characters and recent chat history is reduced for these requests to protect the small local model context window.
 - File contents are passed to local inference only and are not persisted by this feature. The skill is read-only and must propose changes rather than claiming to have edited files.
+
+
+### Programming code export
+- Added first-fenced-code-block extraction with a language-to-extension mapping.
+- Programming-mode assistant messages can save that code block as UTF-8 using Android's Storage Access Framework document picker.
+- The user explicitly chooses the destination and filename; CHASE does not overwrite files or execute generated code.
+- The programming prompt asks for a complete file in one language-tagged code block when the user requests a complete source file.
