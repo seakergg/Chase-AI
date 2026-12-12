@@ -38,9 +38,10 @@ class LlamaCppEngine : LocalInferenceEngine {
     override suspend fun generate(prompt: String, history: List<ChatMessage>, systemInstruction: String, onToken: (String) -> Unit): String = withContext(Dispatchers.IO) {
         check(isReady) { "Előbb tölts be egy GGUF modellt." }
         require(prompt.isNotBlank()) { "Az üzenet nem lehet üres." }
-        // Keep a compact, chronological transcript within the small on-device context.
-        var remainingChars = 6000
-        val boundedMessages = history.asReversed().take(8).mapNotNull { message ->
+        // Project attachments consume context, so retain a shorter recent transcript for those requests.
+        val hasProjectContext = prompt.contains("[CHASE_PROJECT_CONTEXT]")
+        var remainingChars = if (hasProjectContext) 1200 else 6000
+        val boundedMessages = history.asReversed().take(if (hasProjectContext) 4 else 8).mapNotNull { message ->
             if (remainingChars <= 0) return@mapNotNull null
             val text = message.text.take(1200).take(remainingChars)
             remainingChars -= text.length
