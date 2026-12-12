@@ -324,3 +324,27 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+ 
+// Android call mode streams speech while tokens arrive; PDF narration is chunked and cancellable.
+const androidMainActivity = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
+const androidPdfReader = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/PdfTextReader.kt', 'utf8');
+const androidEngine = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/LlamaCppEngine.kt', 'utf8');
+const androidGradle = fs.readFileSync('android-native/app/build.gradle.kts', 'utf8');
+for (const [label, ok] of [
+  ['native Android TTS engine', androidMainActivity.includes('TextToSpeech(context)')],
+  ['Hungarian speech locale', androidMainActivity.includes('hu-HU')],
+  ['opt-in call mode toggle', androidMainActivity.includes('voiceMode = !voiceMode')],
+  ['streaming speech chunks', androidMainActivity.includes('speechBuffer.append(token)') && androidMainActivity.includes('TextToSpeech.QUEUE_ADD')],
+  ['speech cancellation', androidMainActivity.includes('tts.stop()') && androidMainActivity.includes('speechBuffer.clear()')],
+  ['PDF document picker', androidMainActivity.includes('application/pdf')],
+  ['PDF text extraction', androidPdfReader.includes('PDFTextStripper') && androidPdfReader.includes('PDDocument.load')],
+  ['long PDF reading chunking', androidMainActivity.includes('pdfText.chunked(2800)')],
+  ['PDF reader dependency', androidGradle.includes('com.tom-roush:pdfbox-android:2.0.27.0')],
+  ['extended native response budget', androidEngine.includes('NativeTokenCallback(onToken), 1024)')
+]) {
+  if (!ok) {
+    console.error('Android voice/PDF support is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
