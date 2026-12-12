@@ -176,7 +176,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeLoad(JNIEnv *env, jobject, jstring 
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jobjectArray jhistory_roles, jobjectArray jhistory_contents, jobject callback, jint max_tokens) {
+Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jstring jsystem_instruction, jobjectArray jhistory_roles, jobjectArray jhistory_contents, jobject callback, jint max_tokens) {
     std::lock_guard<std::mutex> lock(g_mutex);
     g_cancel.store(false);
     if (!g_model || !g_context) {
@@ -184,6 +184,7 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
         return nullptr;
     }
     const std::string user_prompt = jstring_to_utf8(env, jprompt);
+    const std::string skill_instruction = jstring_to_utf8(env, jsystem_instruction);
     if (user_prompt.empty()) {
         throw_java(env, "Az üzenet nem olvasható vagy üres.");
         return nullptr;
@@ -214,7 +215,9 @@ Java_ai_chase_assistant_LlamaCppEngine_nativeGenerate(JNIEnv *env, jobject, jstr
 
     std::vector<llama_chat_message> messages;
     messages.reserve(history_roles.size() + 2);
-    messages.push_back({"system", "You are CHASE, a helpful, honest, thoughtful AI assistant. Answer clearly and naturally."});
+    std::string system_content = "You are CHASE, a helpful, honest, thoughtful AI assistant. Answer clearly and naturally.";
+    if (!skill_instruction.empty()) system_content += "\\n\\nActive skill instructions:\\n" + skill_instruction.substr(0, 6000);
+    messages.push_back({"system", system_content.c_str()});
     for (size_t i = 0; i < history_roles.size(); ++i) {
         messages.push_back({history_roles[i].c_str(), history_contents[i].c_str()});
     }
