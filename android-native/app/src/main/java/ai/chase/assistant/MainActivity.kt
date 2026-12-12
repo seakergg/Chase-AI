@@ -204,7 +204,7 @@ private fun ChaseApp() {
     }
 
     LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
     }
 
     LaunchedEffect(selectedModel?.privatePath, engine) {
@@ -310,13 +310,16 @@ private fun ChaseApp() {
                                             val assistantIndex = messages.size
                                             messages.add(ChatMessage(false, ""))
                                             val mainHandler = Handler(Looper.getMainLooper())
-                                            activeEngine.generate(text, priorMessages) { token ->
+                                            val finalResponse = activeEngine.generate(text, priorMessages) { token ->
                                                 mainHandler.post {
                                                     if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
                                                         val current = messages[assistantIndex]
                                                         messages[assistantIndex] = current.copy(text = current.text + token)
                                                     }
                                                 }
+                                            }
+                                            if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
+                                                messages[assistantIndex] = ChatMessage(false, finalResponse)
                                             }
                                         } catch (error: Exception) {
                                             status = error.message ?: "A helyi modell nem érhető el."
@@ -327,6 +330,7 @@ private fun ChaseApp() {
                                                 messages.add(ChatMessage(false, errorText))
                                             }
                                         } finally {
+                                            history.save(messages.toList())
                                             generating = false
                                             busy = false
                                         }
