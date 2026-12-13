@@ -579,7 +579,6 @@ if (!androidMainActivity.includes('Text("Beállítások")') ||
   console.error('Android settings are missing the optional Buy us a coffee link.');
   process.exitCode = 1;
 }
-const windowsSettingsCode = fs.readFileSync('windows-native/SettingsWindow.xaml.cs', 'utf8');
 if (!windowsSettingsUi.includes('Buy us a coffee') ||
     !windowsSettingsUi.includes('Click="BuyCoffee_Click"') ||
     !windowsSettingsCode.includes('private void BuyCoffee_Click') ||
