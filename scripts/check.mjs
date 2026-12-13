@@ -500,3 +500,21 @@ if (!workspaceReadTools.includes('relative.Split(\'/\').Any(IsExcludedPath)') ||
   console.error('Workspace inspection is missing excluded-path or root-containment validation.');
   process.exitCode = 1;
 }
+
+
+// Windows Autopilot must recover from tool failures and run a longer bounded build/test loop.
+const autopilotVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const autopilotService = fs.readFileSync('windows-native/Services/WorkspaceAgentService.cs', 'utf8');
+const autopilotPersona = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
+for (const [label, ok] of [
+  ['extended bounded Autopilot loop', autopilotVm.includes('const int maxAgentSteps = 16') && autopilotVm.includes('step < maxAgentSteps')],
+  ['longer Autopilot cancellation window', autopilotVm.includes('WorkspaceAgentEnabled ? TimeSpan.FromMinutes(20)')],
+  ['tool failure fed back to agent', autopilotVm.includes('AZ ESZKÖZHÍVÁS HIBÁZOTT') && autopilotVm.includes('toolError.Message')],
+  ['build and test failure recovery instructions', autopilotVm.includes('Sikertelen build vagy teszt esetén elemezd')],
+  ['Autopilot planning and verification protocol', autopilotPersona.includes('AUTOPILOT LOOP') && autopilotPersona.includes('run the matching build and tests')],
+  ['dotnet restore allowlist', autopilotService.includes('"restore"')],
+  ['Python test allowlist', autopilotService.includes('SequenceEqual(new[] { "-m", "pytest" })')],
+  ['Rust and Go test/build allowlist', autopilotService.includes('name.Equals("cargo"') && autopilotService.includes('name.Equals("go"')]
+]) {
+  if (!ok) { console.error('Windows Autopilot is missing ' + label + '.'); process.exitCode = 1; }
+}
