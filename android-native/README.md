@@ -61,3 +61,12 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 - This is not a general-purpose unrestricted Python sandbox. Imports, file/network/shell access and arbitrary builtins are not exposed through the task DSL. The Python interpreter itself is embedded in the app.
 - Password, passcode, OTP, recovery-code and payment credentials must be entered by the user in the official app/site flow. CHASE must not read or populate credential fields or bypass OAuth consent, MFA, CAPTCHA, permission prompts or security checks. After the user completes sign-in, it may continue the remaining permitted workflow.
 - Accessibility control is powerful. Enable it only when you want CHASE to automate the screen, and disable it in Android Settings when finished. Physical-device testing is still required.
+
+
+### Multi-step YOLO agent loop
+- In Android Programming + YOLO mode, a single user task can now run through up to eight model/tool turns without the user manually sending "continue" after each tool call.
+- On each turn the model may return bounded Python screen automation and/or complete workspace file replacements. CHASE executes the requested permitted tools, feeds their results back into the next model turn, and asks the model to decide the next step.
+- The loop ends when the model returns a response without another tool call or when the eight-turn safety limit is reached. The limit prevents an accidental infinite loop; it is not proof that the requested project is complete.
+- Each Python run is limited to 20 screen actions. Every tap, text entry or Back action must be preceded by `continue_task()`. Python has no general shell, filesystem or network access. The Android app cannot independently run arbitrary Gradle/npm build commands against a project folder; a desktop developer host is required for full build/test automation.
+- Android screen automation requires the user to enable CHASE's AccessibilityService in system settings. Credential entry, OAuth consent, MFA and other security challenges remain user-controlled.
+- A complete autonomous development workstation is not yet implemented. Windows 11 needs a separate workspace agent host with scoped file access, an allow-listed build/test runner, logs, cancellation and result feedback before CHASE can independently build and test arbitrary applications.
