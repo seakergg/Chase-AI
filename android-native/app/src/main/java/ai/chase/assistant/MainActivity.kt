@@ -380,9 +380,10 @@ private fun ChaseApp() {
     var activeSkillId by remember { mutableStateOf("") }
     var activeSkillProjectContext by remember { mutableStateOf("") }
     var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
-    var yoloMode by remember
-var agentContinuationAvailable by remember { mutableStateOf(false) }
- { mutableStateOf(context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
+    var yoloMode by remember {
+        mutableStateOf(context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).getBoolean("enabled", false))
+    }
+    var agentContinuationAvailable by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
