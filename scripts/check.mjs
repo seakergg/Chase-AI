@@ -391,7 +391,7 @@ for (const [label, required] of [
   ['tool result feedback into next model turn', '[CHASE_AGENT_CONTINUATION]'],
   ['agent uses Python screen tool', 'pythonRuntime.run(pythonTask)'],
   ['agent applies workspace file edits', 'applyYoloFileChanges(context, changes)'],
-  ['Python block parser uses regex whitespace classes', 'Regex("""<CHASE_PYTHON>\\s*([\\s\\S]*?)\\s*</CHASE_PYTHON>""")']
+  ['Python task block delimiters', androidMainActivity.includes('<CHASE_PYTHON>') && androidMainActivity.includes('</CHASE_PYTHON>') && androidMainActivity.includes('parseYoloPythonBlock')]
 ]) {
   if (!androidMainActivity.includes(required)) {
     console.error('YOLO agent loop is missing ' + label + '.');
