@@ -118,6 +118,7 @@ class HelloChaseWakeService : Service() {
         val now = System.currentTimeMillis()
         if (now - lastWakeNotificationAt < 8000L) return
         lastWakeNotificationAt = now
+        getSharedPreferences("chase-wake", MODE_PRIVATE).edit().putBoolean("triggered", true).apply()
         val notification = buildNotification("Meghallottam: „Hello Chase” · koppints a CHASE megnyitásához.")
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
     }
@@ -169,6 +170,8 @@ class HelloChaseWakeService : Service() {
         recognizer?.destroy()
         recognizer = null
         getSharedPreferences("chase-wake", MODE_PRIVATE).edit().putBoolean("enabled", false).apply()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         super.onDestroy()
     }
 
