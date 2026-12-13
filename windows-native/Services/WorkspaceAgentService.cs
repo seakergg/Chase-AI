@@ -361,7 +361,9 @@ public sealed class WorkspaceAgentService
         if (name.Equals("go", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "test", "./..." }) || args.SequenceEqual(new[] { "build", "./..." });
         if (name.Equals("git", StringComparison.OrdinalIgnoreCase))
-            return args.SequenceEqual(new[] { "status", "--short" });
+            return args.SequenceEqual(new[] { "status", "--short" }) ||
+                args.SequenceEqual(new[] { "diff", "--check" }) ||
+                args.SequenceEqual(new[] { "diff", "--stat" });
         return false;
     }
 }
