@@ -303,7 +303,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (IsBusy || string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath)) return;
         try
         {
-            var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
+            var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
             start.ArgumentList.Add(WorkspacePath);
             Process.Start(start);
         }
