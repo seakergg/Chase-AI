@@ -24,6 +24,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _renameTitle = string.Empty;
     private string _status = "Windows 11 · állítsd be a modellkapcsolatot a Modellbeállításokban";
     private bool _isBusy;
+    private bool _showThinkingAvatar = ProviderSettingsStore.Load().ShowThinkingAvatar;
 
     public MainViewModel() : this(new UnconfiguredAssistantRuntime()) { }
     public MainViewModel(IAssistantRuntime runtime)
@@ -53,6 +54,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ICommand RenameChatCommand { get; }
     public ICommand SelectWorkspaceCommand { get; }
     public ICommand ContinueAgentCommand { get; }
+    public bool ShowThinkingAvatar
+    {
+        get => _showThinkingAvatar;
+        set { if (_showThinkingAvatar == value) return; _showThinkingAvatar = value; OnPropertyChanged(); }
+    }
     public string WorkspacePath
     {
         get => _workspacePath;
