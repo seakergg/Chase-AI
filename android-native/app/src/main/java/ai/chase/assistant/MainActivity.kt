@@ -465,6 +465,20 @@ private fun ChaseApp() {
         }
     }
 
+    LaunchedEffect(Unit) {
+        val wakePrefs = context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE)
+        if (wakePrefs.getBoolean("triggered", false)) {
+            wakePrefs.edit().remove("triggered").apply()
+            context.stopService(Intent(context, HelloChaseWakeService::class.java))
+            helloWakeEnabled = false
+            voiceMode = true
+            voiceAutoListen = true
+            delay(700)
+            startVoiceRecognition()
+            status = "Hello Chase aktiválva · mondd, miben segíthetek."
+        }
+    }
+
     var ttsReady by remember { mutableStateOf(false) }
     val ttsHolder = remember { arrayOfNulls<TextToSpeech>(1) }
     val tts = remember {
