@@ -494,3 +494,9 @@ for (const [label, ok] of [
 ]) {
   if (!ok) { console.error('Windows workspace inspection is missing ' + label + '.'); process.exitCode = 1; }
 }
+
+// Workspace inspection must also reject excluded path components, not just sensitive leaf filenames.
+if (!workspaceReadTools.includes('relative.Split(\'/\').Any(IsExcludedPath)') || !workspaceReadTools.includes('relativeToRoot.StartsWith(".." + Path.DirectorySeparatorChar')) {
+  console.error('Workspace inspection is missing excluded-path or root-containment validation.');
+  process.exitCode = 1;
+}
