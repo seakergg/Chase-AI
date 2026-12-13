@@ -32,14 +32,14 @@ Install the .NET 8 SDK on Windows, then run:
 - `dotnet run --project windows-native/Chase.Windows.csproj`
 - `dotnet publish windows-native/Chase.Windows.csproj --configuration Release --runtime win-x64 --self-contained true`
 
-The GitHub Actions workflow publishes a self-contained `chase-windows-x64-portable` artifact. Extract the artifact and launch `CHASE.Windows.exe`; .NET does not need to be installed separately. This is a portable preview folder, not an installer or signed MSIX package.
+The GitHub Actions workflow publishes a self-contained single-file `CHASE.Windows.exe` and a Hungarian-language installer named **`seakr-setup.exe`**. The installer bundles the application and its .NET runtime, installs per-user under `%LOCALAPPDATA%\\Programs\\SeakR\\CHASE AI`, creates a Start menu shortcut, offers an optional desktop shortcut, and registers an uninstaller. It does not require administrator rights or a separate .NET installation. The setup is still unsigned and is not an MSIX or Microsoft Store package.
 
 For local inference, install Ollama separately, start its local server, and pull a model compatible with your device. No cloud API key is required for a local Ollama endpoint.
 
 ## Still in development
 - Direct bundled llama.cpp/GGUF runtime (the current Windows client connects to an OpenAI-compatible endpoint).
 - Shared conversation sync with Android, image generation, speech and GitHub tools.
-- MSIX packaging, code signing, Microsoft Store submission and physical Windows 11 device testing.
+- Code signing, Microsoft Store submission and physical Windows 11 device testing. The current Inno Setup installer is a single-file EXE but is not yet code-signed.
 
 The Windows preview version is 0.4.2. The portable x64 artifact is intended for local evaluation; SmartScreen and publisher-trust prompts may appear because it is not code-signed.
 
