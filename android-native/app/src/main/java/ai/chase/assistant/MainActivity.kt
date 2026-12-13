@@ -43,7 +43,7 @@ private data class CodeExportBlock(val extension: String, val source: String)
 
 private fun parseYoloPythonBlock(text: String): String? {
     val match = Regex("""<CHASE_PYTHON>\s*([\s\S]*?)\s*</CHASE_PYTHON>""").find(text) ?: return null
-    return match.groupValues[1].takeIf { it.isNotBlank() && it.length <= 12000 }
+    return match.groupValues[1].takeIf { it.isNotBlank() && it.length <= 24000 }
 }
 
 private fun requestedCountLimit(text: String): Int? {
@@ -89,7 +89,7 @@ private data class YoloFileChange(val path: String, val content: String)
 private fun parseYoloFileChanges(response: String): List<YoloFileChange> {
     val pattern = Regex("""<CHASE_FILE\s+path="([^"]+)">\r?\n([\s\S]*?)</CHASE_FILE>""")
     val matches = pattern.findAll(response).toList()
-    require(matches.size <= 5) { "YOLO módban egyszerre legfeljebb 5 fájl módosítható." }
+    require(matches.size <= 10) { "YOLO módban egyszerre legfeljebb 10 fájl módosítható." }
     val changes = matches.map { match ->
         val path = match.groupValues[1].trim()
         val content = match.groupValues[2].trimEnd('\r', '\n')
@@ -108,7 +108,7 @@ private fun parseYoloFileChanges(response: String): List<YoloFileChange> {
             !fileName.endsWith(".keystore") && fileName != "id_rsa") {
             "A YOLO mód nem módosíthat titok- vagy kulcsfájlokat."
         }
-        require(content.toByteArray(Charsets.UTF_8).size <= 262144) { "Egy fájl legfeljebb 256 KB lehet." }
+        require(content.toByteArray(Charsets.UTF_8).size <= 524288) { "Egy fájl legfeljebb 512 KB lehet." }
         require(!content.contains('\u0000')) { "Bináris fájl nem írható YOLO módban." }
         YoloFileChange(path, content)
     }
@@ -143,7 +143,7 @@ private fun applyYoloFileChanges(context: Context, changes: List<YoloFileChange>
         if (existingFile != null) {
             val bytes = resolver.openInputStream(existingFile.uri)?.use { it.readBytes() }
                 ?: throw IllegalStateException("A meglévő fájl nem olvasható: " + change.path)
-            require(bytes.size <= 262144) { "A meglévő fájl túl nagy a biztonságos automatikus mentéshez: " + change.path }
+            require(bytes.size <= 524288) { "A meglévő fájl túl nagy a biztonságos automatikus mentéshez: " + change.path }
             require(!bytes.contains(0.toByte())) { "A meglévő fájl bináris, ezért nem írjuk felül: " + change.path }
             originalContents[change.path] = bytes
         }
@@ -525,7 +525,7 @@ private fun ChaseApp() {
                                             val baseInstruction = ChaseSkills.all.firstOrNull { it.id == activeSkillId }?.systemInstruction.orEmpty()
                                             val yoloInstruction = if (activeSkillId == "programming" && yoloMode) """
 YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit each complete replacement as exactly <CHASE_FILE path="relative/path"> followed by the full UTF-8 text content and </CHASE_FILE>. Do not wrap these markers in a code fence. Never emit more than five files, each under 256 KB. Use only relative paths inside the selected workspace. Do not request approval for these tagged file writes. Never request or emit deletions, shell commands, credential changes, secret/key files, .git paths, or GitHub commits. If the required source context is missing, ask for it instead of inventing files. Outside tagged blocks, explain what you changed.
-You also have bounded Python screen automation. For a requested screen task, emit one <CHASE_PYTHON> block using only screen(), tap(x,y), type_text(text), back(), wait(seconds), continue_task(), print(...), and range(n) (capped at 20). screen() returns visible non-password UI text and clickable element center coordinates. Inspect screen() before tapping; call continue_task() before each action. Never read or fill password, passcode, OTP, recovery-code or payment fields. For OAuth, open the official provider flow and let the user enter credentials and complete MFA; continue only after the user authenticates. Never bypass consent, CAPTCHA, MFA, permission prompts or security checks. Stop and ask the user if a credential, decision, or irreversible/security-sensitive action is needed. No more than 20 actions per run.
+You also have bounded Python screen automation. For a requested screen task, emit one <CHASE_PYTHON> block using only screen(), tap(x,y), type_text(text), back(), wait(seconds), continue_task(), print(...), and range(n) (capped at 40). screen() returns visible non-password UI text and clickable element center coordinates. Inspect screen() before tapping; call continue_task() before each action. Never read or fill password, passcode, OTP, recovery-code or payment fields. For OAuth, open the official provider flow and let the user enter credentials and complete MFA; continue only after the user authenticates. Never bypass consent, CAPTCHA, MFA, permission prompts or security checks. Stop and ask the user if a credential, decision, or irreversible/security-sensitive action is needed. No more than 40 actions per run.
 """ else ""
                                             val systemInstruction = ChasePersona.systemInstruction + "\n\n" + baseInstruction + "\n\n" + yoloInstruction
                                             val requestText = if (activeSkillId == "programming" && activeSkillProjectContext.isNotBlank()) {
@@ -558,7 +558,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                             var nextRequest = requestText
                                             var completedNaturally = false
                                             var toolTurns = 0
-                                            for (agentStep in 0 until 24) {
+                                            for (agentStep in 0 until 48) {
                                                 val turnResponse = activeEngine.generate(nextRequest, priorMessages, systemInstruction) { token ->
                                                     mainHandler.post {
                                                         if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
@@ -583,7 +583,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                                 }
                                                 toolTurns++
                                                 nextRequest = "[CHASE_AGENT_CONTINUATION]\nAz előző lépés eredménye:\n" + toolResults.joinToString("\n") + "\nFolytasd az eredeti feladatot. Értékeld az eredményt, válaszd ki a következő lépést, és szükség esetén adj ki új eszközhívást. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket.\nEredeti kérés: " + text
-                                                if (agentStep == 23) agentOutput.append("\n\nA munkamenet elérte a 24 lépéses futási korlátot. A Folytatás gombbal ugyaninnen tovább dolgozhatsz.")
+                                                if (agentStep == 47) agentOutput.append("\n\nA munkamenet elérte a 24 lépéses futási korlátot. A Folytatás gombbal ugyaninnen tovább dolgozhatsz.")
                                             }
                                             val finalResponse = agentOutput.toString()
                                             val displayedResponse = finalResponse
