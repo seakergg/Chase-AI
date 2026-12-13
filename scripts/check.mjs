@@ -537,9 +537,9 @@ for (const [label, ok] of [
 const workspaceReadTools = fs.readFileSync('windows-native/Services/WorkspaceAgentService.cs', 'utf8');
 const workspacePersona = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
 for (const [label, ok] of [
-  ['bounded workspace file read', workspaceReadTools.includes('MaxReadBytes = 64 * 1024') && workspaceReadTools.includes('ReadWorkspaceFile')],
-  ['workspace directory listing', workspaceReadTools.includes('ListWorkspace') && workspaceReadTools.includes('Max 100') || workspaceReadTools.includes('entries.Count == 100')],
-  ['bounded text search', workspaceReadTools.includes('MaxSearchFiles = 1000') && workspaceReadTools.includes('MaxSearchBytes = 2 * 1024 * 1024') && workspaceReadTools.includes('SearchWorkspace')],
+  ['bounded workspace file read', workspaceReadTools.includes('MaxReadBytes = 128 * 1024') && workspaceReadTools.includes('ReadWorkspaceFile')],
+  ['workspace directory listing', workspaceReadTools.includes('ListWorkspace') && workspaceReadTools.includes('Max 200') || workspaceReadTools.includes('entries.Count == 200')],
+  ['bounded text search', workspaceReadTools.includes('MaxSearchFiles = 2000') && workspaceReadTools.includes('MaxSearchBytes = 4 * 1024 * 1024') && workspaceReadTools.includes('SearchWorkspace')],
   ['workspace search cancellation', workspaceReadTools.includes('cancellationToken.ThrowIfCancellationRequested()')],
   ['exclude secrets and generated folders', workspaceReadTools.includes('IsExcludedPath') && workspaceReadTools.includes('node_modules') && workspaceReadTools.includes('credentials.json')],
   ['agent prompt documents read/list/search tools', workspacePersona.includes('<CHASE_WORKSPACE_READ') && workspacePersona.includes('<CHASE_WORKSPACE_LIST') && workspacePersona.includes('<CHASE_WORKSPACE_SEARCH')]
