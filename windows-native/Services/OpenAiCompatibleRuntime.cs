@@ -28,6 +28,7 @@ public sealed class OpenAiCompatibleRuntime : IAssistantRuntime
             .TakeLast(20)
             .Select(item => new { role = item.Role, content = item.Content.Length > 12000 ? item.Content[^12000..] : item.Content })
             .ToList();
+        messages.Insert(0, new { role = "system", content = ChasePersona.SystemInstruction });
         if (messages.Count == 0 || messages[^1].role != "user" || messages[^1].content != prompt)
             messages.Add(new { role = "user", content = prompt });
 
