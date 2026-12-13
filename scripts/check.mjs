@@ -122,6 +122,7 @@ for (const [label, required] of [
   }
 }
 const androidManifest = fs.readFileSync('android-native/app/src/main/AndroidManifest.xml', 'utf8');
+const automationManifest = fs.readFileSync('android-native/app/src/automation/AndroidManifest.xml', 'utf8');
 if (!androidManifest.includes('android.permission.INTERNET')) {
   console.error('Android manifest is missing the Internet permission for GitHub HTTPS.');
   process.exitCode = 1;
@@ -202,7 +203,7 @@ for (const [label, required] of [
   ['automatic backup directory', '.chase-backups'],
   ['secret file restrictions', 'fileName.endsWith(".pem")'],
   ['write preflight', 'val originalContents = mutableMapOf<String, ByteArray>()'],
-  ['no command execution policy', 'Never request or emit deletions, shell commands'],
+  ['no command execution policy', 'Never emit deletions, shell commands, credential changes'],
   ['apply only in programming mode', 'activeSkillId == "programming" && yoloMode']
 ]) {
   if (!androidMain.includes(required)) {
@@ -380,7 +381,7 @@ for (const [label, ok] of [
   ['bounded automation actions', pythonDsl.includes('40 képernyőműveletes korlát') && pythonDsl.includes('def require_step():') && pythonDsl.includes('if not armed[0]')],
   ['no password node reads', accessibility.includes('if (node.isPassword) return')],
   ['no password field typing', accessibility.includes('focus.isPassword || !focus.isEditable') || accessibility.includes('isSensitive(focus)')],
-  ['accessibility service declared', androidManifest.includes('.AutomationAccessibilityService')],
+  ['accessibility service declared only in Automation flavor', automationManifest.includes('.AutomationAccessibilityService') && !androidManifest.includes('.AutomationAccessibilityService')],
   ['YOLO Python task parser', androidMain.includes('parseYoloPythonBlock')],
   ['Python task only in YOLO programming', androidMain.includes('pythonRuntime.run(pythonTask)')]
 ]) {
@@ -700,11 +701,12 @@ const androidGradleText = fs.readFileSync('android-native/app/build.gradle.kts',
 const windowsProjectText = fs.readFileSync('windows-native/Chase.Windows.csproj', 'utf8');
 const rootReadmeText = fs.readFileSync('README.md', 'utf8');
 for (const [label, ok] of [
-  ['Android debug APK artifact', androidWorkflowText.includes(':app:assembleDebug') && androidWorkflowText.includes('chase-android-debug')],
-  ['Android unsigned release APK artifact', androidWorkflowText.includes(':app:assembleRelease') && androidWorkflowText.includes('chase-android-release-unsigned') && androidWorkflowText.includes('app-release-unsigned.apk')],
-  ['Windows self-contained x64 publish', windowsWorkflowText.includes('--runtime win-x64 --self-contained true') && windowsWorkflowText.includes('chase-windows-x64-portable')],
-  ['Android preview version', androidGradleText.includes('versionCode = 5') && androidGradleText.includes('versionName = "0.4.2"')],
-  ['Windows preview version', windowsProjectText.includes('<Version>0.4.2</Version>')],
+  ['Android Standard debug APK artifact', androidWorkflowText.includes(':app:assembleStandardDebug') && androidWorkflowText.includes('chase-android-standard')],
+  ['Android unsigned release APK artifacts for both editions', androidWorkflowText.includes(':app:assembleStandardRelease') && androidWorkflowText.includes(':app:assembleAutomationRelease') && androidWorkflowText.includes('chase-android-standard-release-unsigned') && androidWorkflowText.includes('chase-android-automation-release-unsigned')],
+  ['Windows self-contained x64 publish', windowsWorkflowText.includes('--runtime win-x64 --self-contained true') && windowsWorkflowText.includes('chase-windows-x64-single-file')],
+  ['Android preview version', androidGradleText.includes('versionCode = 7') && androidGradleText.includes('versionName = "0.4.4"')],
+  ['Automation manifest label override', automationManifest.includes('tools:replace="android:label"')],
+  ['Windows preview version', windowsProjectText.includes('<Version>0.4.4</Version>')],
   ['Unsigned/store readiness disclosed', rootReadmeText.includes('unsigned') && rootReadmeText.includes('not an MSIX/MS Store submission package')],
   ['Device validation disclosed', rootReadmeText.includes('hands-on testing') && rootReadmeText.includes('Moto G15')]
 ]) {
