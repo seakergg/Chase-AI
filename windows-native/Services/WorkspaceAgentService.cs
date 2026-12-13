@@ -35,6 +35,7 @@ public sealed class WorkspaceAgentService
     private string ApplyFiles(Match[] matches)
     {
         var root = Path.GetFullPath(WorkspacePath);
+        RejectReparsePoint(root);
         var changes = new List<(string Path, byte[] Content)>();
         foreach (var match in matches)
         {
@@ -43,6 +44,12 @@ public sealed class WorkspaceAgentService
             var target = Path.GetFullPath(Path.Combine(root, relative));
             if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("A fájlútvonal kilépne a kiválasztott munkamappából.");
+            var cursor = target;
+            while (!string.Equals(cursor, root, StringComparison.OrdinalIgnoreCase))
+            {
+                if (File.Exists(cursor) || Directory.Exists(cursor)) RejectReparsePoint(cursor);
+                cursor = Path.GetDirectoryName(cursor) ?? root;
+            }
             var name = Path.GetFileName(target);
             var lower = name.ToLowerInvariant();
             if (lower == ".env" || lower.StartsWith(".env.") || lower.EndsWith(".pem") || lower.EndsWith(".key") ||
@@ -81,6 +88,12 @@ public sealed class WorkspaceAgentService
             File.Move(temp, change.Path, true);
         }
         return $"Fájlmódosítások kész: {created} új, {updated} frissített fájl. Biztonsági mentések: .chase-backups.";
+    }
+
+    private static void RejectReparsePoint(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException("Szimbolikus linket vagy reparse pointot a CHASE nem módosít automatikusan.");
     }
 
     private static void ValidateRelativePath(string path)
@@ -139,8 +152,29 @@ public sealed class WorkspaceAgentService
     private static bool IsAllowed(string name, string[] args)
     {
         if (name.Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-            return args.Length >= 1 && (args[0] is "build" or "test") &&
-                args.Skip(1).All(a => a is "--configuration" or "Release" or "Debug" || a.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase));
+        {
+            if (args.Length < 1 || args[0] is not ("build" or "test")) return false;
+            var projectSeen = false;
+            var configurationSeen = false;
+            for (var index = 1; index < args.Length; index++)
+            {
+                var argument = args[index];
+                if (argument == "--configuration" && !configurationSeen && index + 1 < args.Length && args[index + 1] is "Release" or "Debug")
+                {
+                    configurationSeen = true;
+                    index++;
+                    continue;
+                }
+                if (!projectSeen && !Path.IsPathRooted(argument) && !argument.Split('/', '\\\\').Any(part => part is "." or "..") &&
+                    (argument.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || argument.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)))
+                {
+                    projectSeen = true;
+                    continue;
+                }
+                return false;
+            }
+            return true;
+        }
         if (name.Equals("flutter", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "analyze" }) || args.SequenceEqual(new[] { "test" }) ||
                 args.SequenceEqual(new[] { "build", "apk" }) || args.SequenceEqual(new[] { "pub", "get" });
