@@ -52,7 +52,9 @@ npm run build
 Android:
 ```sh
 cd android-native
-gradle --no-daemon :app:assembleDebug
+gradle --no-daemon :app:assembleStandardDebug :app:assembleAutomationDebug
+# Unsigned release validation:
+gradle --no-daemon :app:assembleStandardRelease :app:assembleAutomationRelease
 ```
 
 Windows:
