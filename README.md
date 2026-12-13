@@ -2,9 +2,9 @@
 
 Standalone Hungarian-first AI assistant for Android and Windows 11. The native apps share the CHASE product direction and agent protocol concepts, but they do **not** yet share one compiled cross-platform inference core.
 
-## Preview release 0.4.3
+## Preview release 0.4.4
 
-See [RELEASE_NOTES_0.4.3.md](RELEASE_NOTES_0.4.3.md) for the version summary and known limitations.
+See [RELEASE_NOTES_0.4.4.md](RELEASE_NOTES_0.4.4.md) for the version summary and known limitations.
 
 This is a feature-complete **development preview**, not a certified public release. The repository builds separate native packages:
 
@@ -66,7 +66,7 @@ CHASE requests operating-system permissions when needed, keeps credentials out o
 
 ## Before public release
 
-The current 0.4.3 preview still needs successful release-build verification and hands-on testing on the target Moto G15 and a Windows 11 machine. Android Play Protect assessment, wake-word reliability, microphone routing, battery impact, Windows installer/signing, MSIX packaging and Microsoft Store submission have not been certified. Conversation sync and a genuinely shared cross-platform core are also still future work.
+The current 0.4.4 preview still needs successful release-build verification and hands-on testing on the target Moto G15 and a Windows 11 machine. Android Play Protect assessment, wake-word reliability, microphone routing, battery impact, Windows installer/signing, MSIX packaging and Microsoft Store submission have not been certified. Conversation sync and a genuinely shared cross-platform core are also still future work.
 
 
 ## Legal
