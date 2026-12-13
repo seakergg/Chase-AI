@@ -16,7 +16,12 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SettingsWindow { Owner = this };
-        if (dialog.ShowDialog() == true) RefreshProviderStatus();
+        if (dialog.ShowDialog() == true)
+        {
+            if (DataContext is MainViewModel viewModel)
+                viewModel.ShowThinkingAvatar = ProviderSettingsStore.Load().ShowThinkingAvatar;
+            RefreshProviderStatus();
+        }
     }
 
     private void RefreshProviderStatus()
