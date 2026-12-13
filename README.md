@@ -1,68 +1,65 @@
 # CHASE AI
 
-Standalone, Hungarian-first, cross-platform personal AI assistant. This repository is the independent home of CHASE; it is no longer developed inside the SeakR source tree.
+Standalone Hungarian-first AI assistant for Android and Windows 11. The native apps share the CHASE product direction and agent protocol concepts, but they do **not** yet share one compiled cross-platform inference core.
 
-## Current preview
+## Preview release 0.4.2
 
-The first runnable browser prototype is in `site/index.html`. The product is named CHASE AI.
+This is a feature-complete **development preview**, not a certified public release. The repository builds separate native packages:
 
-### Included
-- Rebranded product identity: CHASE AI (the legacy NOVA storage/export identifiers remain supported to preserve existing conversations).
-- Responsive standalone chat UI.
-- Local conversation history, rename/delete, JSON export and validated import.
-- Provider choices: browser-local WebLLM, OpenAI API, and OpenAI-compatible endpoints (for example Ollama / LM Studio with CORS configured).
-- User-configurable generation settings: response token budget (128–32768, subject to model/device limits), conversation context window (1–200 messages), temperature, and custom personality/work-style instructions.
-- API keys are held only in page memory and are excluded from local storage and exports.
-- Remote request timeout and cancellation.
-- Explicit Hungarian voice dictation and optional browser/native Android speech playback. In a Capacitor native build, the speech-recognition adapter requests permission after the user starts dictation. Recognized text is inserted into the composer and is never sent automatically.
+- **Android:** Kotlin + Jetpack Compose, JNI bridge to llama.cpp, local GGUF inference, Hungarian voice conversation, optional Hello Chase foreground wake listener, programming tools, and optional neural-cloud avatar.
+- **Windows 11:** .NET 8 WPF client, configurable OpenAI-compatible provider, local Ollama/LM Studio support, DPAPI-protected API key storage, hardware-aware model recommendation, multi-conversation history, programming workspace Autopilot and optional neural-cloud avatar.
+- **Browser prototype:** retained under `site/` for the earlier WebLLM/OpenAI-compatible workflow.
 
-## Development
+## Downloads from GitHub Actions
 
-Requirements: Node.js 22+ and npm.
+After a workflow completes, open the repository's **Actions** tab, select the latest successful run, and download its artifact:
+
+- `chase-android-debug`: installable development APK for device testing.
+- `chase-android-release-unsigned`: optimized but **unsigned** release APK; it is not ready for Play Store submission.
+- `chase-windows-x64-portable`: self-contained Windows x64 publish folder; .NET does not need to be installed separately.
+
+Artifacts are temporary workflow downloads (14-day retention), not permanent GitHub Releases. The Windows package is currently an unpackaged portable app, not an MSIX/MS Store submission package.
+
+## Android setup and limitations
+
+- Select/import a compatible quantized GGUF model. Inference currently uses CPU; device RAM, heat and model size determine practical performance.
+- Programming + YOLO can edit a selected SAF workspace with backups and bounded file changes. Screen automation requires the user to enable CHASE's AccessibilityService. Android cannot run arbitrary project build commands from the workspace agent.
+- Call mode uses Android SpeechRecognizer and TextToSpeech. Hello Chase is an explicitly enabled foreground on-device recognizer; it requires a compatible Hungarian offline speech package and microphone permission. Detection posts a notification that the user must tap; it cannot silently unlock or force-open the app.
+- Bluetooth microphone and playback routing depend on Android and the connected headset.
+- Image generation requires an authorized OpenAI Images API key entered at runtime; API usage may incur separate charges. The key is not persisted by the Android feature.
+- Scanned PDFs need OCR, which is not included yet.
+
+## Windows setup and limitations
+
+- Install Ollama or another OpenAI-compatible endpoint separately. Default local endpoint: `http://localhost:11434/v1`; default suggested model: `qwen3:8b`. The model must be downloaded separately.
+- Hardware recommendation reads RAM, available RAM, CPU thread count and architecture. It cannot reliably estimate dedicated GPU VRAM or model quantization.
+- Workspace Autopilot works only inside a user-selected folder, with bounded file edits, backups and allow-listed build/test commands. Build scripts execute code, so only use trusted workspaces.
+- API keys are protected using Windows DPAPI for the current Windows user. Local HTTP is limited to loopback; remote endpoints require HTTPS.
+
+## Build from source
+
+Requirements: Node.js 22+, Android SDK/NDK + Java 21 for Android, and .NET 8 SDK on Windows.
 
 ```sh
 npm install
 npm run build
 ```
 
-Serve the `site` directory over HTTPS or localhost and open the page. WebGPU and browser speech recognition depend on browser/device support.
+Android:
+```sh
+cd android-native
+gradle --no-daemon :app:assembleDebug
+```
 
-## Roadmap
-1. Stabilize the conversation/provider runtime and add automated tests.
-2. Verify native Android speech recognition and text-to-speech on real devices, including cancellation, permissions, and Bluetooth audio routing.
-3. Add permission-gated Android capabilities and user-confirmed actions.
-4. Add desktop packaging and cross-device sync.
-5. Integrate CHASE into SeakR AI only after the standalone application is stable and tested.
+Windows:
+```sh
+dotnet publish windows-native/Chase.Windows.csproj --configuration Release --runtime win-x64 --self-contained true
+```
 
 ## Security and honest capability boundaries
-CHASE must request permissions when needed, keep credentials out of source control, and wait for explicit operation results before reporting success. Destructive, financial, account-security, and message-sending actions require appropriate confirmation. It must not bypass OS security, silently collect private data, or claim literally unlimited access.
 
-## Current limitations
-The Android app is a native Kotlin + Jetpack Compose application with a JNI bridge to llama.cpp for local GGUF inference, including token streaming and bounded conversation history. The latest skill changes are awaiting Android CI validation; real-device performance and compatibility still require testing. The previous browser/WebGPU prototype remains in `site/`. Native Android speech-recognition and text-to-speech adapters are included, but they have not yet been verified on physical devices. Background/always-on listening, headset gesture activation, native device actions, cloud sync, and desktop-native tools are not implemented. Bluetooth routing and speech behavior require real-device verification.
+CHASE requests operating-system permissions when needed, keeps credentials out of source control, and reports tool/build outcomes honestly. OAuth consent, MFA, CAPTCHA, passwords, publishing, payments and destructive/security-sensitive actions remain user-controlled. YOLO means bounded automatic workspace edits after explicit opt-in; it does not mean unrestricted shell, hidden access or bypassing platform security.
 
-- Optional, user-triggered Hungarian speech playback for assistant replies through browser speech synthesis or the Capacitor Android text-to-speech adapter. Playback never starts automatically and can be stopped from the same message control.
+## Before public release
 
-
-## Android debug build
-
-Every push to `main` and every manual run of the **CHASE native Android debug APK** workflow compiles the Kotlin + Jetpack Compose application in `android-native/` and uploads it as the `chase-android-debug` workflow artifact. The APK is an unsigned development build, not a Play Store release. Install and test it on a physical Android device before treating microphone, speech output, and Bluetooth routing as verified.
-
-
-## Native skills
-
-The Android **Skillek** screen currently includes a programming mode that injects specialist instructions into the local model's system message, plus image generation through the OpenAI Images API (`gpt-image-2.6-flare`). Image generation requires an API key supplied by the user at runtime; CHASE keeps it only in screen memory and does not persist it. API use may incur charges. Generated PNGs can be exported through Android's document picker. The programming skill currently guides code generation, review and debugging; autonomous multi-file editing and build/test execution by the model are follow-up work.
-
-
-### Programming skill project context
-The native programming skill can now attach up to four text files selected through Android's document picker. Their combined context is capped at 4,000 characters, binary files are rejected, and file contents stay on-device for the local model request. The attached files are read-only context: this stage does not silently edit or overwrite them. The programming response can propose patches or replacement code for review.
-
-
-### Saving generated code
-When Programming mode is active, assistant messages containing a fenced code block show a **Kód mentése…** action. It exports the first code block through Android's document picker, using a file extension inferred from its language tag. The user chooses the destination and filename; no existing file is overwritten automatically.
-
-
-## Windows 11 preview
-The native Windows 11 .NET 8 WPF client now has an OpenAI-compatible chat runtime for local Ollama/LM Studio endpoints and HTTPS providers. Provider settings are configurable in-app; API keys are encrypted with Windows DPAPI for the current user. Direct bundled llama.cpp/GGUF inference, workspace tools and device integrations remain in development. See windows-native/README.md for setup details.
-
-## Android YOLO mode
-The programming skill includes an opt-in YOLO mode for automatic tagged text-file replacements in a user-selected workspace. It creates backups and limits each response to five files (256 KB each); it does not execute commands, delete files, modify credentials or bypass separate GitHub commit confirmation.
+The current 0.4.2 preview still needs successful release-build verification and hands-on testing on the target Moto G15 and a Windows 11 machine. Android wake-word reliability, microphone routing, battery impact, Windows installer/signing, MSIX packaging and Microsoft Store submission have not been certified. Conversation sync and a genuinely shared cross-platform core are also still future work.
