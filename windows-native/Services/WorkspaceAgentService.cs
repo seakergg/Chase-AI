@@ -165,7 +165,7 @@ public sealed class WorkspaceAgentService
                     index++;
                     continue;
                 }
-                if (!projectSeen && !Path.IsPathRooted(argument) && !argument.Split('/', '\\\\').Any(part => part is "." or "..") &&
+                if (!projectSeen && !Path.IsPathRooted(argument) && !argument.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "." or "..") &&
                     (argument.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || argument.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)))
                 {
                     projectSeen = true;
