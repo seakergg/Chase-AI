@@ -530,3 +530,18 @@ if (!autopilotService.includes('SequenceEqual(new[] { "ci", "--no-audit", "--no-
   console.error('Windows Autopilot is missing bounded npm dependency restore.');
   process.exitCode = 1;
 }
+
+// Autopilot task checkpoints survive app restarts and can be resumed from conversation history.
+const agentConversationModel = fs.readFileSync('windows-native/Models/ChatConversation.cs', 'utf8');
+const agentHistoryStore = fs.readFileSync('windows-native/Services/ChatHistoryStore.cs', 'utf8');
+const agentResumeVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+for (const [label, ok] of [
+  ['conversation stores original agent task', agentConversationModel.includes('AgentTask') && agentConversationModel.includes('AgentContinuationPending')],
+  ['agent checkpoint persisted', agentHistoryStore.includes('conversation.AgentTask') && agentHistoryStore.includes('conversation.AgentContinuationPending')],
+  ['agent checkpoint restored', agentHistoryStore.includes('item.AgentTask') && agentHistoryStore.includes('item.AgentContinuationPending')],
+  ['pending task restored when selecting conversation', agentResumeVm.includes('value?.AgentContinuationPending == true')],
+  ['resume uses original task description', agentResumeVm.includes('CurrentConversation?.AgentTask') && agentResumeVm.includes('Folytasd a félbehagyott Autopilot feladatot')],
+  ['successful completion clears checkpoint', agentResumeVm.includes('conversation.AgentContinuationPending = false')]
+]) {
+  if (!ok) { console.error('Windows Autopilot checkpoint is missing ' + label + '.'); process.exitCode = 1; }
+}
