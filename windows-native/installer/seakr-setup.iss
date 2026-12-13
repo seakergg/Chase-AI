@@ -1,5 +1,5 @@
 #define AppName "CHASE AI"
-#define AppVersion "0.4.2"
+#define AppVersion "0.4.5"
 #define AppPublisher "SeakR"
 #define AppExeName "CHASE.Windows.exe"
 
