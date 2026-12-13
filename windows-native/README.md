@@ -14,7 +14,10 @@ Native Windows desktop client built with .NET 8 WPF. The current UI uses a dark 
 - The default Windows recommendation is Qwen3 8B, while Android keeps its separate smaller-device baseline. Larger models such as 14B/32B can be selected manually when installed and supported by the PC.
 - Request timeout and cancellation support.
 - The default CHASE persona is prepended to every provider request: natural Hungarian by default, direct, collaborative, proactive, context-aware and honest about results.
-- A user-selected project workspace can be opened from the main screen. The agent can list folders, read bounded text files and search source text before editing; secret/key files, generated folders, binaries, Git metadata and reparse points are excluded. The selected folder is the boundary for agent file operations.
+- A user-selected project workspace can be opened from the main screen. The opt-in Autopilot agent maps folders, reads bounded text files, searches source, edits files with backups, runs allowlisted builds/tests, receives the output and can repair failures in later turns. It performs up to 16 tool turns per run, with a 20-minute cancellation window and a Continue action when the turn budget is reached.
+- The selected folder is the boundary for agent file operations. Secret/key files, generated folders, binaries, Git metadata and reparse points are excluded. File reads, search volume, writes and process time are bounded.
+- Allowed verification commands include .NET build/test/restore, Flutter analyze/test/build, npm build/test, Python pytest/unittest, Cargo build/test and Go build/test. Windows npm/Flutter batch launchers are invoked only with fixed allowlisted arguments; arbitrary shell commands are not exposed.
+- Build/test scripts in the selected workspace execute code. Use Autopilot only with a workspace whose source and build scripts you trust. Credentials, MFA, OAuth consent, payment, publishing and destructive/security-sensitive actions remain user-controlled.
 - Multiple conversations can be created, selected, searched by title or message content, renamed and deleted; up to 100 conversations and 300 messages per conversation are stored locally under `%LocalAppData%\\CHASE\\chat-history.json`.
 - Existing single-conversation history files are migrated on load; conversations remain local and are not cloud-synced.
 
