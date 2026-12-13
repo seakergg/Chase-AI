@@ -546,39 +546,41 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                                     if (tail.isNotBlank()) tts.speak(tail, TextToSpeech.QUEUE_ADD, null, "chase-" + System.nanoTime())
                                                 }
                                             }
-                                            val finalResponse = activeEngine.generate(requestText, priorMessages, systemInstruction) { token ->
-                                                mainHandler.post {
-                                                    if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
-                                                        val current = messages[assistantIndex]
-                                                        messages[assistantIndex] = current.copy(text = current.text + token)
-                                                    }
-                                                    if (voiceMode) {
-                                                        speechBuffer.append(token)
-                                                        queueSpeechChunks()
+                                            val agentOutput = StringBuilder()
+                                            var nextRequest = requestText
+                                            var completedNaturally = false
+                                            var toolTurns = 0
+                                            for (agentStep in 0 until 8) {
+                                                val turnResponse = activeEngine.generate(nextRequest, priorMessages, systemInstruction) { token ->
+                                                    mainHandler.post {
+                                                        if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
+                                                            val current = messages[assistantIndex]
+                                                            messages[assistantIndex] = current.copy(text = current.text + token)
+                                                        }
+                                                        if (voiceMode) { speechBuffer.append(token); queueSpeechChunks() }
                                                     }
                                                 }
-                                            }
-                                            mainHandler.post { queueSpeechChunks(force = true) }
-                                            var displayedResponse = finalResponse
-                                            if (activeSkillId == "programming" && yoloMode) {
-                                                val pythonTask = parseYoloPythonBlock(finalResponse)
+                                                agentOutput.append(turnResponse)
+                                                val pythonTask = if (activeSkillId == "programming" && yoloMode) parseYoloPythonBlock(turnResponse) else null
+                                                val changes = if (activeSkillId == "programming" && yoloMode) parseYoloFileChanges(turnResponse) else emptyList()
+                                                if (pythonTask == null && changes.isEmpty()) { completedNaturally = true; break }
+                                                val toolResults = mutableListOf<String>()
                                                 if (pythonTask != null) {
-                                                    val automationResult = runCatching { pythonRuntime.run(pythonTask) }
-                                                        .fold({ it }, { "A Python-automatizálás leállt: " + (it.message ?: "ismeretlen hiba") })
-                                                    status = automationResult
-                                                    displayedResponse += "\n\nKépernyő-automatizálás: " + automationResult
+                                                    val result = runCatching { pythonRuntime.run(pythonTask) }.fold({ it }, { "Python-automatizálás leállt: " + (it.message ?: "ismeretlen hiba") })
+                                                    toolResults += "Python eredmény: " + result
                                                 }
-                                                val changes = parseYoloFileChanges(finalResponse)
                                                 if (changes.isNotEmpty()) {
-                                                    val applyResult = runCatching { withContext(Dispatchers.IO) { applyYoloFileChanges(context, changes) } }
-                                                        .fold({ it }, { "YOLO mód: a módosítások nem lettek alkalmazva. " + (it.message ?: "Ismeretlen hiba.") })
-                                                    status = applyResult
-                                                    displayedResponse += "\n\n" + applyResult
+                                                    val result = runCatching { withContext(Dispatchers.IO) { applyYoloFileChanges(context, changes) } }.fold({ it }, { "Fájlmódosítás sikertelen: " + (it.message ?: "ismeretlen hiba") })
+                                                    toolResults += result
                                                 }
+                                                toolTurns++
+                                                nextRequest = "[CHASE_AGENT_CONTINUATION]\nAz előző lépés eredménye:\n" + toolResults.joinToString("\n") + "\nFolytasd az eredeti feladatot. Értékeld az eredményt, válaszd ki a következő lépést, és szükség esetén adj ki új eszközhívást. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket.\nEredeti kérés: " + text
+                                                if (agentStep == 7) agentOutput.append("\n\nA munkamenet elérte a 8 lépéses futási korlátot; folytatás szükséges lehet.")
                                             }
-                                            if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
-                                                messages[assistantIndex] = ChatMessage(false, displayedResponse)
-                                            }
+                                            val finalResponse = agentOutput.toString()
+                                            val displayedResponse = finalResponse
+                                            if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) messages[assistantIndex] = ChatMessage(false, displayedResponse)
+                                            if (toolTurns > 0) status = if (completedNaturally) "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva." else "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva; a folytatási korlát elérve."
                                         } catch (error: Exception) {
                                             status = error.message ?: "A helyi modell nem érhető el."
                                             val errorText = "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"
