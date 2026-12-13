@@ -4,7 +4,7 @@
 #define AppExeName "CHASE.Windows.exe"
 
 [Setup]
-AppId={{A4C1D22A-6B83-4E15-9A2D-CHASE00420001}
+AppId={{A4C1D22A-6B83-4E15-9A2D-004200000001}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
@@ -16,7 +16,6 @@ ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=..\..\artifacts
 OutputBaseFilename=seakr-setup
-SetupIconFile=
 UninstallDisplayIcon={app}\{#AppExeName}
 WizardStyle=modern
 Compression=lzma2/ultra64
