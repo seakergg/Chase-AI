@@ -822,10 +822,9 @@ $screenAutomationInstruction
                         TextButton(onClick = { showGitHub = !showGitHub; showFiles = false; showSkills = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
                         TextButton(onClick = { showFiles = !showFiles; showGitHub = false; showSkills = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
                         TextButton(onClick = { showSkills = !showSkills; showGitHub = false; showFiles = false }) { Text(if (showSkills) "Chat" else "Skillek") }
-                        TextButton(onClick = {
-                            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                            status = "Engedélyezd a CHASE képernyővezérlést az Android Kisegítő lehetőségek beállításaiban."
-                        }) { Text("Képernyő") }
+                        if (BuildConfig.SCREEN_AUTOMATION_ENABLED) {
+                            TextButton(onClick = { showScreenAutomationPermissionDialog = true }) { Text("Képernyő") }
+                        }
                         TextButton(onClick = {
                             val enableVoice = !voiceMode
                             voiceMode = enableVoice
@@ -981,11 +980,13 @@ $screenAutomationInstruction
                             context.getSharedPreferences("chase-ui", Context.MODE_PRIVATE).edit().putBoolean("show-thinking-avatar", it).apply()
                         })
                     }
-                    Divider()
-                    Text("Képernyővezérlés")
-                    Text("Alapértelmezetten kikapcsolva. Csak külön jóváhagyás után nyitjuk meg az Android Kisegítő lehetőségek beállításait. A rendszerengedély lehetővé teszi a képernyő tartalmának olvasását és a felületen végzett műveleteket.")
-                    TextButton(onClick = { showScreenAutomationPermissionDialog = true }) {
-                        Text("Képernyővezérlés engedélyezése…")
+                    if (BuildConfig.SCREEN_AUTOMATION_ENABLED) {
+                        Divider()
+                        Text("Képernyővezérlés")
+                        Text("Alapértelmezetten kikapcsolva. Csak külön jóváhagyás után nyitjuk meg az Android Kisegítő lehetőségek beállításait. A rendszerengedély lehetővé teszi a képernyő tartalmának olvasását és a felületen végzett műveleteket.")
+                        TextButton(onClick = { showScreenAutomationPermissionDialog = true }) {
+                            Text("Képernyővezérlés engedélyezése…")
+                        }
                     }
                     Divider()
                     Text("Hello Chase ébresztő")
