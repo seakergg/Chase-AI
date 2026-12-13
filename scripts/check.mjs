@@ -426,7 +426,10 @@ for (const [label, ok] of [
   ['credential-like memory rejection', workspaceMemory.includes('SensitiveContent.IsMatch(proposed)')],
   ['memory prompt injection', windowsVmMemory.includes('WorkspaceMemoryStore.AddToPrompt')],
   ['memory extraction and persistence', windowsVmMemory.includes('WorkspaceMemoryStore.ExtractAndSave')],
-  ['memory protocol documented to agent', windowsPersonaMemory.includes('<CHASE_MEMORY>')]
+  ['memory protocol documented to agent', windowsPersonaMemory.includes('<CHASE_MEMORY>')],
+  ['planner and implementer role', windowsVmMemory.includes('[CHASE_AGENT_ROLE:PLANNER_AND_IMPLEMENTER]')],
+  ['independent reviewer pass', windowsVmMemory.includes('reviewPassStarted') && windowsVmMemory.includes('[CHASE_AGENT_ROLE:INDEPENDENT_REVIEWER]')],
+  ['reviewer can continue tool-driven fixes', windowsVmMemory.includes('continue the independent review and fixes') || windowsVmMemory.includes('Folytasd a független ellenőrzést és javítást.')]
 ]) {
   if (!ok) { console.error('Persistent workspace memory is missing ' + label + '.'); process.exitCode = 1; }
 }
