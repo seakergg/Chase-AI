@@ -49,9 +49,9 @@ internal static class WorkspaceMemoryStore
             var path = GetMemoryFile(workspacePath);
             if (!File.Exists(path) || new FileInfo(path).Length > 16_384) return string.Empty;
             var document = JsonSerializer.Deserialize<MemoryDocument>(File.ReadAllText(path));
-            return document?.WorkspaceKey == GetWorkspaceKey(workspacePath)
-                ? (document.Content ?? string.Empty).Take(MaxMemoryChars).Aggregate(new StringBuilder(), (b, ch) => b.Append(ch)).ToString()
-                : string.Empty;
+            if (document is null || document.WorkspaceKey != GetWorkspaceKey(workspacePath)) return string.Empty;
+            var content = document.Content ?? string.Empty;
+            return content[..Math.Min(content.Length, MaxMemoryChars)];
         }
         catch
         {
