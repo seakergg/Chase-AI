@@ -569,3 +569,22 @@ if (!agentResumeVm.includes('WorkspaceAgentEnabled && (string.IsNullOrWhiteSpace
   console.error('Windows Autopilot is missing the selected-workspace preflight.');
   process.exitCode = 1;
 }
+
+
+// Optional Buy us a coffee support link must be present in both native settings screens.
+if (!androidMainActivity.includes('Text("Beállítások")') ||
+    !androidMainActivity.includes('var showSettings by remember') ||
+    !androidMainActivity.includes('https://revolut.me/papp_td_g1er') ||
+    !androidMainActivity.includes('Buy us a coffee')) {
+  console.error('Android settings are missing the optional Buy us a coffee link.');
+  process.exitCode = 1;
+}
+const windowsSettingsCode = fs.readFileSync('windows-native/SettingsWindow.xaml.cs', 'utf8');
+if (!windowsSettingsUi.includes('Buy us a coffee') ||
+    !windowsSettingsUi.includes('Click="BuyCoffee_Click"') ||
+    !windowsSettingsCode.includes('private void BuyCoffee_Click') ||
+    !windowsSettingsCode.includes('https://revolut.me/papp_td_g1er') ||
+    !windowsSettingsCode.includes('UseShellExecute = true')) {
+  console.error('Windows settings are missing the optional Buy us a coffee link.');
+  process.exitCode = 1;
+}
