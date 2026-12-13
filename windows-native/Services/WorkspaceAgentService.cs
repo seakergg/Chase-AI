@@ -419,6 +419,8 @@ public sealed class WorkspaceAgentService
                 args.SequenceEqual(new[] { "build", "apk" }) || args.SequenceEqual(new[] { "pub", "get" });
         if (name.Equals("npm", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "run", "build" }) ||
+                args.SequenceEqual(new[] { "run", "lint" }) || args.SequenceEqual(new[] { "run", "typecheck" }) ||
+                args.SequenceEqual(new[] { "run", "check" }) ||
                 args.SequenceEqual(new[] { "install", "--no-audit", "--no-fund" }) ||
                 args.SequenceEqual(new[] { "ci", "--no-audit", "--no-fund" });
         if (name.Equals("python", StringComparison.OrdinalIgnoreCase))
