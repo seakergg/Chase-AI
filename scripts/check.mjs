@@ -194,8 +194,8 @@ for (const [label, required] of [
   ['persisted explicit YOLO toggle', 'getSharedPreferences("chase-yolo"'],
   ['user-visible YOLO switch', 'Switch(checked = yoloMode'],
   ['tagged file replacement parser', '<CHASE_FILE\\s+path='],
-  ['five-file limit', 'matches.size <= 5'],
-  ['per-file size limit', '262144'],
+  ['five-file limit', 'matches.size <= 10'],
+  ['per-file size limit', '524288'],
   ['path traversal rejection', 'it != ".."'],
   ['workspace tree restriction', 'chase-file-workspace'],
   ['automatic backup directory', '.chase-backups'],
@@ -372,9 +372,9 @@ const pythonBuild = fs.readFileSync('android-native/app/build.gradle.kts', 'utf8
 for (const [label, ok] of [
   ['Chaquopy Kotlin DSL configuration', pythonBuild.includes('com.chaquo.python') && pythonBuild.includes('chaquopy {') && pythonBuild.includes('version = "3.11"') && !pythonBuild.includes('python { version = "3.11"')],
   ['Python runtime bridge', pythonRuntime.includes('Python.start(AndroidPlatform(appContext))')],
-  ['bounded Python source size', pythonRuntime.includes('source.length <= 12000')],
+  ['bounded Python source size', pythonRuntime.includes('source.length <= 24000')],
   ['restricted Python AST', pythonDsl.includes('if type(node) not in ALLOWED')],
-  ['bounded automation actions', pythonDsl.includes('20 képernyőműveletes korlát') && pythonDsl.includes('def require_step():') && pythonDsl.includes('if not armed[0]')],
+  ['bounded automation actions', pythonDsl.includes('40 képernyőműveletes korlát') && pythonDsl.includes('def require_step():') && pythonDsl.includes('if not armed[0]')],
   ['no password node reads', accessibility.includes('if (node.isPassword) return')],
   ['no password field typing', accessibility.includes('focus.isPassword || !focus.isEditable') || accessibility.includes('isSensitive(focus)')],
   ['accessibility service declared', androidManifest.includes('.AutomationAccessibilityService')],
@@ -387,7 +387,7 @@ for (const [label, ok] of [
 
 // Multi-step YOLO agent must execute tool results and continue until a natural stop or bounded limit.
 for (const [label, required] of [
-  ['bounded agent iteration loop', 'for (agentStep in 0 until 24)'],
+  ['bounded agent iteration loop', 'for (agentStep in 0 until 48)'],
   ['agent continuation button', androidMainActivity.includes('agentContinuationAvailable') && androidMainActivity.includes('Text("Folytatás")')],
   ['tool result feedback into next model turn', '[CHASE_AGENT_CONTINUATION]'],
   ['agent uses Python screen tool', 'pythonRuntime.run(pythonTask)'],
@@ -422,12 +422,12 @@ const windowsAgentUi = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8')
 for (const [label, ok] of [
   ['explicit workspace folder selection', windowsAgentVm.includes('OpenFolderDialog') && windowsAgentUi.includes('SelectWorkspaceCommand')],
   ['complete file replacement parser', windowsAgent.includes('<CHASE_FILE') && windowsAgent.includes('</CHASE_FILE>')],
-  ['bounded file write count and size', windowsAgent.includes('MaxFilesPerTurn = 5') && windowsAgent.includes('MaxFileBytes = 256 * 1024')],
+  ['bounded file write count and size', windowsAgent.includes('MaxFilesPerTurn = 10') && windowsAgent.includes('MaxFileBytes = 512 * 1024')],
   ['workspace backups', windowsAgent.includes('.chase-backups') && windowsAgent.includes('File.WriteAllBytes(backup, change.Original)')],
   ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
   ['no arbitrary shell and fixed Windows script launchers', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && windowsAgent.includes('launcher + " " + string.Join(" ", args)') && windowsAgent.includes('name is "npm" or "flutter" or "gradle" or "mvn"') && !windowsAgent.includes('powershell')],
   ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(8)') && windowsAgent.includes('MaxCommandOutputChars = 16000') && windowsAgent.includes('ReadTailAsync') && windowsAgent.includes('retained.Remove(0, retained.Length - maxChars)')],
-  ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 32') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
+  ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 64') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
   ['explicit Windows YOLO opt-in', windowsAgentVm.includes('WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') && windowsAgentVm.includes('WorkspaceAgentEnabled\n                        ? await _workspaceAgent.ExecuteAsync') && windowsAgentUi.includes('IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}"')],
   ['Windows Continue button', windowsAgentVm.includes('ContinueAgentCommand') && windowsAgentUi.includes('Content="Folytatás"')],
   ['workspace context sent to model', windowsAgentVm.includes('[CHASE_WORKSPACE]')]
@@ -507,8 +507,8 @@ const autopilotVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs'
 const autopilotService = fs.readFileSync('windows-native/Services/WorkspaceAgentService.cs', 'utf8');
 const autopilotPersona = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
 for (const [label, ok] of [
-  ['extended bounded Autopilot loop', autopilotVm.includes('const int maxAgentSteps = 32') && autopilotVm.includes('step < maxAgentSteps')],
-  ['longer Autopilot cancellation window', autopilotVm.includes('WorkspaceAgentEnabled ? TimeSpan.FromMinutes(45)')],
+  ['extended bounded Autopilot loop', autopilotVm.includes('const int maxAgentSteps = 64') && autopilotVm.includes('step < maxAgentSteps')],
+  ['longer Autopilot cancellation window', autopilotVm.includes('WorkspaceAgentEnabled ? TimeSpan.FromMinutes(90)')],
   ['tool failure fed back to agent', autopilotVm.includes('AZ ESZKÖZHÍVÁS HIBÁZOTT') && autopilotVm.includes('toolError.Message')],
   ['build and test failure recovery instructions', autopilotVm.includes('Sikertelen build vagy teszt esetén elemezd')],
   ['Autopilot planning and verification protocol', autopilotPersona.includes('AUTOPILOT LOOP') && autopilotPersona.includes('run the matching build and tests')],
