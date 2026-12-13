@@ -176,7 +176,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             for (var step = 0; step < 8; step++)
             {
                 response = await _runtime.GenerateAsync(nextPrompt, conversation.Messages.ToArray(), _generationCancellation.Token);
-                var toolResult = await _workspaceAgent.ExecuteAsync(response, _generationCancellation.Token);
+                var toolResult = WorkspaceAgentEnabled
+                    ? await _workspaceAgent.ExecuteAsync(response, _generationCancellation.Token)
+                    : new AgentStepResult(false, string.Empty);
                 if (!toolResult.HasTools)
                 {
                     completedNaturally = true;
