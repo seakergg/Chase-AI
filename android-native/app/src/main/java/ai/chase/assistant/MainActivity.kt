@@ -596,7 +596,9 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                             var completedNaturally = false
                                             var toolTurns = 0
                                             for (agentStep in 0 until 48) {
-                                                val turnResponse = activeEngine.generate(nextRequest, priorMessages, systemInstruction) { token ->
+                                                val promptForStep = if (activeSkillId == "programming" && yoloMode)
+                                                    ChaseProjectMemory.addToPrompt(context, nextRequest) else nextRequest
+                                                var turnResponse = activeEngine.generate(promptForStep, priorMessages, systemInstruction) { token ->
                                                     mainHandler.post {
                                                         if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
                                                             val current = messages[assistantIndex]
@@ -605,6 +607,8 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                                         if (voiceMode) { speechBuffer.append(token); queueSpeechChunks() }
                                                     }
                                                 }
+                                                if (activeSkillId == "programming" && yoloMode)
+                                                    turnResponse = ChaseProjectMemory.extractAndSave(context, turnResponse)
                                                 agentOutput.append(turnResponse)
                                                 val pythonTask = if (activeSkillId == "programming" && yoloMode) parseYoloPythonBlock(turnResponse) else null
                                                 val changes = if (activeSkillId == "programming" && yoloMode) parseYoloFileChanges(turnResponse) else emptyList()
@@ -620,13 +624,13 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                                 }
                                                 toolTurns++
                                                 nextRequest = "[CHASE_AGENT_CONTINUATION]\nAz előző lépés eredménye:\n" + toolResults.joinToString("\n") + "\nFolytasd az eredeti feladatot. Értékeld az eredményt, válaszd ki a következő lépést, és szükség esetén adj ki új eszközhívást. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket.\nEredeti kérés: " + text
-                                                if (agentStep == 47) agentOutput.append("\n\nA munkamenet elérte a 24 lépéses futási korlátot. A Folytatás gombbal ugyaninnen tovább dolgozhatsz.")
+                                                if (agentStep == 47) agentOutput.append("\n\nA munkamenet elérte a 48 lépéses futási korlátot. A Folytatás gombbal ugyaninnen tovább dolgozhatsz.")
                                             }
                                             val finalResponse = agentOutput.toString()
                                             val displayedResponse = finalResponse
                                             if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) messages[assistantIndex] = ChatMessage(false, displayedResponse)
                                             if (toolTurns > 0) {
-                                                agentContinuationAvailable = !completedNaturally && toolTurns >= 24
+                                                agentContinuationAvailable = !completedNaturally && toolTurns >= 48
                                                 status = if (completedNaturally) "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva." else "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva; a folytatáshoz használd a Folytatás gombot."
                                             }
                                         } catch (error: Exception) {
