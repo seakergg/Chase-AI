@@ -43,7 +43,7 @@ class AutomationAccessibilityService : AccessibilityService() {
             if (node.isPassword) return
             val label = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
                 .joinToString(" ").replace(Regex("\\s+"), " ").trim()
-            if (label.isNotBlank()) output.append(label.take(240)).append('\n')
+            if (label.isNotBlank()) { val bounds = Rect().also(node::getBoundsInScreen); output.append(label.take(200)); if (node.isClickable) output.append(" [tap:").append(bounds.centerX()).append(",").append(bounds.centerY()).append("]"); output.append('\n') }
             for (i in 0 until node.childCount) walk(node.getChild(i), depth + 1)
         }
         walk(root, 0)
@@ -70,6 +70,8 @@ class AutomationAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return false
         val focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
         if (focus.isPassword || !focus.isEditable) return false
+        val hint = listOfNotNull(focus.hintText?.toString(), focus.contentDescription?.toString()).joinToString(" ").lowercase()
+        if (listOf("password", "passcode", "jelszó", "otp", "verification code", "recovery code", "cvv", "cvc", "bankkártya").any { hint.contains(it) }) return false
         val args = android.os.Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value.take(2000))
         }
