@@ -519,6 +519,16 @@ for (const [label, ok] of [
   if (!ok) { console.error('Windows Autopilot is missing ' + label + '.'); process.exitCode = 1; }
 }
 
+// Workspace file batches are staged and rolled back if a later replacement fails.
+if (!windowsAgent.includes('var staged = new List<(string Target, string Temp)>();') ||
+    !windowsAgent.includes('var applied = new List<(string Target, byte[]? Original)>();') ||
+    !windowsAgent.includes('foreach (var item in applied.AsEnumerable().Reverse())') ||
+    !windowsAgent.includes('File.Move(rollbackTemp, item.Target, true)') ||
+    !windowsAgent.includes('A részleges módosításokat visszaállítottuk.')) {
+  console.error('Windows Autopilot file edits are missing transactional staging or rollback.');
+  process.exitCode = 1;
+}
+
 // Autopilot can review its patch without exposing arbitrary Git operations.
 if (!autopilotService.includes('SequenceEqual(new[] { "diff", "--check" })') || !autopilotService.includes('SequenceEqual(new[] { "diff", "--stat" })') || !autopilotPersona.includes('inspect the diff summary')) {
   console.error('Windows Autopilot is missing bounded patch review commands.');
