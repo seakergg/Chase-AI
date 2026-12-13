@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using Chase.Windows.Services;
@@ -46,6 +47,21 @@ public partial class SettingsWindow : Window
         "maximum" => "Maximum",
         _ => "Erős"
     };
+
+    private void BuyCoffee_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("https://revolut.me/papp_td_g1er")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception error)
+        {
+            ErrorText.Text = "A támogatási oldal nem nyitható meg: " + error.Message;
+        }
+    }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
