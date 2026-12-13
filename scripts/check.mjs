@@ -326,6 +326,14 @@ for (const [label, ok] of [
 }
 
  
+// Voice state must be declared before callbacks that capture it in Compose.
+const voiceStateStart = androidMainActivity.indexOf('var voiceMode by remember');
+const voiceCallbackStart = androidMainActivity.indexOf('DisposableEffect(speechRecognizer)');
+if (voiceStateStart < 0 || voiceCallbackStart < 0 || voiceStateStart > voiceCallbackStart) {
+  console.error('Android voice state must be declared before speech recognizer callbacks.');
+  process.exitCode = 1;
+}
+
 // Android call mode streams speech while tokens arrive; PDF narration is chunked and cancellable.
 const androidMainActivity = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
 const androidPdfReader = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/PdfTextReader.kt', 'utf8');
