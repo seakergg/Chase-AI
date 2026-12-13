@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using Microsoft.Win32;
 using System.Windows.Data;
 using Chase.Windows.Models;
 using Chase.Windows.Services;
@@ -12,6 +13,9 @@ namespace Chase.Windows.ViewModels;
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IAssistantRuntime _runtime;
+    private readonly WorkspaceAgentService _workspaceAgent = new();
+    private bool _agentContinuationAvailable;
+    private string _workspacePath = string.Empty;
     private CancellationTokenSource? _generationCancellation;
     private ChatConversation? _currentConversation;
     private string _prompt = string.Empty;
@@ -29,6 +33,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         NewChatCommand = new RelayCommand(StartNewChat, () => !IsBusy);
         DeleteChatCommand = new RelayCommand(DeleteCurrentChat, () => !IsBusy && CurrentConversation is not null);
         RenameChatCommand = new RelayCommand(RenameCurrentChat, () => !IsBusy && CurrentConversation is not null && !string.IsNullOrWhiteSpace(RenameTitle));
+        SelectWorkspaceCommand = new RelayCommand(SelectWorkspace, () => !IsBusy);
+        ContinueAgentCommand = new RelayCommand(ContinueAgent, () => !IsBusy && AgentContinuationAvailable);
         FilteredConversations = CollectionViewSource.GetDefaultView(Conversations);
         FilteredConversations.Filter = FilterConversation;
         foreach (var conversation in ChatHistoryStore.Load()) Conversations.Add(conversation);
@@ -44,6 +50,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<ChatConversation> Conversations { get; } = [];
     public ICollectionView FilteredConversations { get; }
     public ICommand RenameChatCommand { get; }
+    public ICommand SelectWorkspaceCommand { get; }
+    public ICommand ContinueAgentCommand { get; }
+    public string WorkspacePath
+    {
+        get => _workspacePath;
+        private set { _workspacePath = value; _workspaceAgent.WorkspacePath = value; OnPropertyChanged(); }
+    }
+    public bool AgentContinuationAvailable
+    {
+        get => _agentContinuationAvailable;
+        private set { _agentContinuationAvailable = value; OnPropertyChanged(); (ContinueAgentCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
+    }
     public string ConversationSearch
     {
         get => _conversationSearch;
@@ -97,6 +115,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             (NewChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             (DeleteChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             (RenameChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (SelectWorkspaceCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (ContinueAgentCommand as RelayCommand)?.NotifyCanExecuteChanged();
         }
     }
 
@@ -139,9 +159,34 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Status = "CHASE válasza készül…";
         try
         {
-            var response = await _runtime.GenerateAsync(text, conversation.Messages.ToArray(), _generationCancellation.Token);
+            AgentContinuationAvailable = false;
+            var nextPrompt = text;
+            var completedNaturally = false;
+            var toolTurns = 0;
+            string response = string.Empty;
+            for (var step = 0; step < 8; step++)
+            {
+                response = await _runtime.GenerateAsync(nextPrompt, conversation.Messages.ToArray(), _generationCancellation.Token);
+                var toolResult = await _workspaceAgent.ExecuteAsync(response, _generationCancellation.Token);
+                if (!toolResult.HasTools)
+                {
+                    completedNaturally = true;
+                    break;
+                }
+                toolTurns++;
+                conversation.Messages.Add(new ChatMessage("assistant", response, DateTimeOffset.Now));
+                conversation.Messages.Add(new ChatMessage("assistant", "[CHASE_TOOL_RESULT]\\n" + toolResult.Output, DateTimeOffset.Now));
+                PersistHistory();
+                nextPrompt = "[CHASE_AGENT_CONTINUATION]\\nAz előző eszközlépés eredménye:\\n" + toolResult.Output +
+                    "\\nFolytasd az eredeti feladatot. Értékeld az eredményt, szükség esetén javítsd a hibákat és futtasd újra az engedélyezett ellenőrzéseket. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket. Eredeti kérés: " + text;
+            }
+            if (!completedNaturally && toolTurns >= 8)
+            {
+                AgentContinuationAvailable = true;
+                response = "A CHASE elérte a 8 eszközlépéses futási keretet. A Folytatás gombbal ugyanennek a feladatnak a munkáját tovább tudja vinni.";
+            }
             conversation.Messages.Add(new ChatMessage("assistant", response, DateTimeOffset.Now));
-            Status = "Válasz elkészült";
+            Status = toolTurns > 0 ? $"Fejlesztési munkamenet: {toolTurns} eszközlépés. " + (completedNaturally ? "A CHASE befejezte." : "Folytatás szükséges.") : "Válasz elkészült";
         }
         catch (OperationCanceledException)
         {
@@ -160,6 +205,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _generationCancellation = null;
             IsBusy = false;
         }
+    }
+
+    private void SelectWorkspace()
+    {
+        if (IsBusy) return;
+        var dialog = new OpenFolderDialog { Title = "CHASE fejlesztési munkamappa kiválasztása", Multiselect = false };
+        if (dialog.ShowDialog() != true) return;
+        WorkspacePath = Path.GetFullPath(dialog.FolderName);
+        Status = "Fejlesztési munkamappa: " + WorkspacePath;
+    }
+
+    private void ContinueAgent()
+    {
+        if (IsBusy || !AgentContinuationAvailable) return;
+        AgentContinuationAvailable = false;
+        Prompt = "Folytasd az előző fejlesztési feladatot az eddigi eszközeredmények alapján. Ellenőrizd, mi maradt hátra, és dolgozz tovább a befejezésig.";
+        _ = SendAsync();
     }
 
     private void CancelGeneration()
