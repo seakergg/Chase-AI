@@ -713,3 +713,25 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows preview must package the app and .NET runtime into one downloadable setup EXE.
+const seakrInstaller = fs.readFileSync('windows-native/installer/seakr-setup.iss', 'utf8');
+const windowsReleaseWorkflow = fs.readFileSync('.github/workflows/windows-build.yml', 'utf8');
+const windowsReleaseReadme = fs.readFileSync('windows-native/README.md', 'utf8');
+for (const [label, ok] of [
+  ['single-file self-contained .NET publish', windowsReleaseWorkflow.includes('--self-contained true') && windowsReleaseWorkflow.includes('-p:PublishSingleFile=true') && windowsReleaseWorkflow.includes('-p:IncludeNativeLibrariesForSelfExtract=true')],
+  ['Inno Setup compiler step', windowsReleaseWorkflow.includes('choco install innosetup') && windowsReleaseWorkflow.includes('ISCC.exe')],
+  ['exact setup executable output', windowsReleaseWorkflow.includes('seakr-setup.exe') && windowsReleaseWorkflow.includes('name: seakr-setup-exe')],
+  ['installer includes the single-file app', seakrInstaller.includes('CHASE.Windows.exe') && seakrInstaller.includes('Flags: ignoreversion')],
+  ['per-user install without elevation', seakrInstaller.includes('PrivilegesRequired=lowest') && seakrInstaller.includes('{localappdata}\\Programs\\SeakR')],
+  ['start menu and optional desktop shortcuts', seakrInstaller.includes('{group}\\{#AppName}') && seakrInstaller.includes('Tasks: desktopicon')],
+  ['uninstaller and launch option', seakrInstaller.includes('Uninstallable=yes') && seakrInstaller.includes('postinstall nowait')],
+  ['Hungarian installer UI', seakrInstaller.includes('Hungarian.isl')],
+  ['installer limitations documented', windowsReleaseReadme.includes('not code-signed') && windowsReleaseReadme.includes('Microsoft Store')]
+]) {
+  if (!ok) {
+    console.error('Single-file SeakR installer is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
