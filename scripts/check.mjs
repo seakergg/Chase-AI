@@ -374,7 +374,7 @@ for (const [label, ok] of [
   ['Python runtime bridge', pythonRuntime.includes('Python.start(AndroidPlatform(appContext))')],
   ['bounded Python source size', pythonRuntime.includes('source.length <= 12000')],
   ['restricted Python AST', pythonDsl.includes('if type(node) not in ALLOWED')],
-  ['bounded automation actions', pythonDsl.includes('legfeljebb 20 lépést')],
+  ['bounded automation actions', pythonDsl.includes('20 műveletes korlát')],
   ['no password node reads', accessibility.includes('if (node.isPassword) return')],
   ['no password field typing', accessibility.includes('focus.isPassword || !focus.isEditable') || accessibility.includes('isSensitive(focus)')],
   ['accessibility service declared', androidManifest.includes('.AutomationAccessibilityService')],
