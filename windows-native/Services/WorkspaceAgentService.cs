@@ -272,14 +272,28 @@ public sealed class WorkspaceAgentService
 
         var start = new ProcessStartInfo
         {
-            FileName = name,
             WorkingDirectory = Path.GetFullPath(WorkspacePath),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
-        foreach (var arg in args) start.ArgumentList.Add(arg);
+        if (OperatingSystem.IsWindows() && name is "npm" or "flutter")
+        {
+            // These tools are commonly installed as .cmd/.bat launchers on Windows.
+            // The command and every argument are fixed by IsAllowed; arbitrary shell input is never accepted.
+            start.FileName = Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe";
+            start.ArgumentList.Add("/d");
+            start.ArgumentList.Add("/s");
+            start.ArgumentList.Add("/c");
+            var launcher = name == "npm" ? "npm.cmd" : "flutter.bat";
+            start.ArgumentList.Add(launcher + " " + string.Join(" ", args));
+        }
+        else
+        {
+            start.FileName = name;
+            foreach (var arg in args) start.ArgumentList.Add(arg);
+        }
 
         using var process = new Process { StartInfo = start };
         try
