@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -347,6 +349,57 @@ private class ModelLibrary(context: Context) {
         model
     }
 
+    suspend fun downloadDefault(onProgress: (Int) -> Unit): LocalModel = withContext(Dispatchers.IO) {
+        val fileName = "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
+        val target = File(appContext.filesDir, "models/$fileName").also { it.parentFile?.mkdirs() }
+        val temporary = File(target.parentFile, "$fileName.part")
+        val source = URL("https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/$fileName")
+        val connection = (source.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20000
+            readTimeout = 60000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "CHASE-AI-Android")
+        }
+        try {
+            connection.connect()
+            if (connection.responseCode !in 200..299) throw IllegalStateException("A modell letöltése sikertelen: HTTP ${connection.responseCode}.")
+            val total = connection.contentLengthLong
+            connection.inputStream.use { input ->
+                FileOutputStream(temporary).use { output ->
+                    val buffer = ByteArray(256 * 1024)
+                    var received = 0L
+                    var lastPercent = -1
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        received += count
+                        if (total > 0) {
+                            val percent = ((received * 100) / total).toInt().coerceIn(0, 100)
+                            if (percent != lastPercent) { lastPercent = percent; onProgress(percent) }
+                        }
+                    }
+                    output.fd.sync()
+                }
+            }
+            val magic = temporary.inputStream().use { it.readNBytes(4) }
+            if (!magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))) throw IllegalStateException("A letöltött fájl nem érvényes GGUF modell.")
+            if (total > 0 && temporary.length() != total) throw IllegalStateException("A modell letöltése hiányos.")
+            if (target.exists() && !target.delete()) throw IllegalStateException("A régi modell nem cserélhető.")
+            if (!temporary.renameTo(target)) throw IllegalStateException("A modell nem menthető az alkalmazás tárhelyére.")
+        } catch (error: Exception) {
+            temporary.delete()
+            throw error
+        } finally {
+            connection.disconnect()
+        }
+        val uri = Uri.parse("https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF")
+        val model = LocalModel(uri, fileName, target.length(), target.absolutePath)
+        remember(uri, fileName, target.length(), target.absolutePath)
+        onProgress(100)
+        model
+    }
+
     fun forget() {
         prefs.getString("selected_model_path", null)?.let { path -> File(path).delete() }
         savedUri()?.let { uri ->
@@ -380,6 +433,8 @@ private fun ChaseApp() {
         mutableStateListOf<ChatMessage>().apply { addAll(history.load()) }
     }
     var selectedModel by remember { mutableStateOf(library.savedModel()) }
+    var modelDownloadProgress by remember { mutableStateOf(-1) }
+    var modelDownloadAttempted by remember { mutableStateOf(false) }
     var prompt by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var generating by remember { mutableStateOf(false) }
@@ -722,6 +777,24 @@ $screenAutomationInstruction
         if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
     }
 
+    LaunchedEffect(legalAccepted) {
+        if (legalAccepted && selectedModel == null && !modelDownloadAttempted) {
+            modelDownloadAttempted = true
+            modelDownloadProgress = 0
+            status = "CHASE modell automatikus letöltése indul (kb. 1 GB)…"
+            try {
+                selectedModel = library.downloadDefault { percent ->
+                    modelDownloadProgress = percent
+                    status = "AI-modell letöltése: $percent%"
+                }
+                status = "A modell letöltése kész. Betöltés…"
+            } catch (error: Exception) {
+                modelDownloadProgress = -1
+                status = "Automatikus modellletöltés sikertelen: ${error.message ?: "ismeretlen hiba"}. A Modell gombbal újrapróbálható."
+            }
+        }
+    }
+
     LaunchedEffect(selectedModel?.privatePath, engine) {
         val model = selectedModel
         if (model != null) {
@@ -835,7 +908,23 @@ $screenAutomationInstruction
                         TextButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !busy) { Text("PDF felolvasása") }
                         if (voiceMode) TextButton(onClick = { tts.stop(); speechBuffer.clear(); status = "A felolvasás leállt." }) { Text("Beszéd leállítása") }
                         TextButton(onClick = { showSettings = true }) { Text("Beállítások") }
-                        if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
+                        if (!showFiles) TextButton(onClick = {
+                            if (selectedModel == null && modelDownloadProgress < 0) {
+                                scope.launch {
+                                    modelDownloadProgress = 0
+                                    try {
+                                        selectedModel = library.downloadDefault { percent ->
+                                            modelDownloadProgress = percent
+                                            status = "AI-modell letöltése: $percent%"
+                                        }
+                                        status = "A modell letöltése kész. Betöltés…"
+                                    } catch (error: Exception) {
+                                        modelDownloadProgress = -1
+                                        status = "Modellletöltési hiba: ${error.message ?: "ismeretlen hiba"}"
+                                    }
+                                }
+                            } else modelPicker.launch(arrayOf("application/octet-stream", "*/*"))
+                        }, enabled = modelDownloadProgress < 0) { Text(if (selectedModel == null) "AI-modell letöltése" else "Modell importálása") }
                     }
                 )
             },
