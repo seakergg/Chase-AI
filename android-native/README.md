@@ -3,7 +3,8 @@
 This is the native Kotlin + Jetpack Compose Android application. The earlier web prototype remains available under `site/` and is not removed.
 
 ## Implemented
-- Native Android activity and Compose chat UI.
+- Native Android activity and Compose chat UI with a dark navy / cyan / violet visual theme and rounded glass-like panels.
+- A consistent default CHASE persona is injected into every local-model request: direct, natural Hungarian by default, context-aware, proactive, concise when appropriate and honest about tool/build results.
 - GGUF document picker, GGUF magic-header validation and copy into app-private storage.
 - Model name and size persisted across app restarts.
 - Native chat transcript persisted locally between launches (last 200 messages; per-message text capped at 12,000 characters), with an explicit new-chat action.
@@ -29,12 +30,12 @@ The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Andro
 
 
 ## Native skills
-- **Programozás:** selectable programming-specialist system instructions are passed into the local llama.cpp model for code writing, debugging, refactoring and project guidance. This first stage is prompt-driven; autonomous tool calls, multi-file edits and build/test execution by the model are not yet wired into the skill runtime.
+- **Programozás:** selectable programming-specialist system instructions are passed into the local llama.cpp model for code writing, debugging, refactoring and project guidance. The skill supports selected project context, opt-in YOLO file editing, bounded Python screen automation and a multi-turn tool-result feedback loop. The Android runtime still cannot execute arbitrary project build commands.
 - **Képgenerálás:** the Skills screen calls `POST /v1/images/generations` using `gpt-image-2.6-flare`, displays the returned PNG and lets the user export it through Android's document picker. An authorized OpenAI API key must be entered for the current screen session; it is not persisted. Image API usage may incur charges. Do not embed keys in source code or commit them.
 
 
 ### Programming skill: selected project files
-The Programming skill can read up to four files explicitly selected with Android's document picker. Files are read as UTF-8 text, binary content is rejected, and combined prompt context is capped at 4,000 characters. The contents are passed directly to the local model and are not uploaded or persisted by this feature. This is read-only context: automatic file modification, patch application and command/test execution are not yet implemented.
+The Programming skill can read up to four files explicitly selected with Android's document picker. Files are read as UTF-8 text, binary content is rejected, and combined prompt context is capped at 4,000 characters. The contents are passed directly to the local model and are not uploaded or persisted by this feature. This selected context can be used together with the opt-in YOLO workspace editor. The context itself remains bounded and is not uploaded by the file picker.
 
 
 ### Saving generated code
@@ -42,7 +43,7 @@ In Programming mode, assistant replies containing a fenced code block expose a s
 
 
 ### Opt-in YOLO mode
-The Programming screen includes an opt-in YOLO switch. When enabled, the model may return complete file replacements using CHASE_FILE path markers; the app applies only those marked files to the previously selected SAF workspace without per-file approval. Paths are relative and traversal is rejected. Each response is limited to five files and each file to 256 KB. Existing text files are backed up in the workspace's .chase-backups folder before overwrite. Binary files are rejected. This mode does not delete files, run shell commands or automatically commit to GitHub; GitHub commits retain their explicit confirmation dialog. Turn the switch off to return to the review-first workflow.
+The Programming screen includes an opt-in YOLO switch. When enabled, the model may return complete file replacements using CHASE_FILE path markers; the app applies only those marked files to the previously selected SAF workspace without per-file approval. Paths are relative and traversal is rejected. Each response is limited to five files and each file to 256 KB. Existing text files are backed up in the workspace's .chase-backups folder before overwrite. Binary files are rejected. The Android agent can also use its restricted Python screen automation in the same multi-step loop. It still cannot run arbitrary shell/build commands or automatically commit to GitHub; GitHub commits retain their explicit confirmation dialog. Turn the switch off to return to the review-first workflow.
 
 
 ### Android call mode and long-form reading
@@ -64,9 +65,13 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 
 
 ### Multi-step YOLO agent loop
-- In Android Programming + YOLO mode, a single user task can now run through up to eight model/tool turns without the user manually sending "continue" after each tool call.
+- In Android Programming + YOLO mode, a single user task can now run through up to 24 model/tool turns without the user manually sending "continue" after each tool call.
 - On each turn the model may return bounded Python screen automation and/or complete workspace file replacements. CHASE executes the requested permitted tools, feeds their results back into the next model turn, and asks the model to decide the next step.
-- The loop ends when the model returns a response without another tool call or when the eight-turn safety limit is reached. The limit prevents an accidental infinite loop; it is not proof that the requested project is complete.
+- The loop ends when the model returns a response without another tool call or when the 24-turn safety limit is reached. If the limit is reached, a Folytatás button lets the user continue the same task. The limit prevents an accidental infinite loop; it is not proof that the requested project is complete.
 - Each Python run is limited to 20 screen actions. Every tap, text entry or Back action must be preceded by `continue_task()`. Python has no general shell, filesystem or network access. The Android app cannot independently run arbitrary Gradle/npm build commands against a project folder; a desktop developer host is required for full build/test automation.
 - Android screen automation requires the user to enable CHASE's AccessibilityService in system settings. Credential entry, OAuth consent, MFA and other security challenges remain user-controlled.
-- A complete autonomous development workstation is not yet implemented. Windows 11 needs a separate workspace agent host with scoped file access, an allow-listed build/test runner, logs, cancellation and result feedback before CHASE can independently build and test arbitrary applications.
+- The Windows 11 preview now includes a separate workspace agent host with user-selected folder scope, opt-in YOLO mode, bounded file editing, backups, an allow-listed build/test runner, cancellation, output capture and multi-step result feedback. It is not an unrestricted shell or cloud computer.
+
+
+## Default CHASE personality
+The Android local-model runtime always prepends `ChasePersona.systemInstruction` before the active skill instructions. It defines CHASE as a natural, direct, collaborative assistant that uses the user's language, carries relevant conversation context forward, takes initiative on practical work and reports tool/build outcomes honestly. This is a default behavior prompt, not a guarantee that every third-party or local model will follow it perfectly.
