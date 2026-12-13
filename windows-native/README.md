@@ -5,11 +5,14 @@ Native Windows desktop client built with .NET 8 WPF. The current UI uses a dark 
 ## Current functionality
 - Native Windows 11 chat shell.
 - OpenAI-compatible chat-completions runtime for Ollama, LM Studio and compatible hosted providers.
-- Default local Ollama endpoint: `http://localhost:11434/v1`, model `qwen2.5:3b`.
+- Default local Ollama endpoint: `http://localhost:11434/v1`, recommended Windows model `qwen3:8b` (the model must be installed separately in Ollama).
 - Configure the endpoint, model and optional API key through **Modellbeállítások**.
 - API keys are encrypted with Windows DPAPI for the current Windows user and are not written in plaintext to the settings file.
 - Plain HTTP is accepted only for loopback/local Ollama endpoints; remote endpoints must use HTTPS.
-- Bounded conversation context (last 20 messages, 12,000 characters per message), request timeout and cancellation support.
+- Adjustable Windows inference strength: **Balanced** (16 messages / 2,048 output tokens), **Strong** (32 / 4,096), and **Maximum** (48 / 8,192). The profile also adjusts temperature and per-message context budget.
+- The model name is independently configurable; a stronger profile does not turn a small model into a larger one. Actual reasoning quality depends on the selected model, available RAM/VRAM, provider support and model context limits.
+- The default Windows recommendation is Qwen3 8B, while Android keeps its separate smaller-device baseline. Larger models such as 14B/32B can be selected manually when installed and supported by the PC.
+- Request timeout and cancellation support.
 - The default CHASE persona is prepended to every provider request: natural Hungarian by default, direct, collaborative, proactive, context-aware and honest about results.
 - A user-selected project workspace can be opened from the main screen. The selected folder is the boundary for agent file operations.
 - Multiple conversations can be created, selected, searched by title or message content, renamed and deleted; up to 100 conversations and 300 messages per conversation are stored locally under `%LocalAppData%\\CHASE\\chat-history.json`.
