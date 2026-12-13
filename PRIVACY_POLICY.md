@@ -1,42 +1,84 @@
-CHASE AI – ADATVÉDELMI TÁJÉKOZTATÓ
-Verzió: 1.0 · Utolsó frissítés: 2026. december 13.
+# CHASE AI – ADATVÉDELMI TÁJÉKOZTATÓ / PRIVACY NOTICE
 
-1. Ki kezeli az adatokat?
-A CHASE AI projekt fenntartója/kiadója kezeli az alkalmazás működéséhez szükséges adatokat. Projektoldal és kapcsolat: https://github.com/seakergg/Chase-AI/issues. Ez fejlesztői előzeteshez készített tájékoztató; nyilvános, üzletszerű terjesztés előtt a kiadó hivatalos nevét, postai címét és közvetlen adatvédelmi kapcsolattartási e-mail-címét fel kell tüntetni.
+**Verzió / Version:** 1.1  
+**Hatályos / Effective:** 2026. december 13. / 13 December 2026
 
-2. Milyen adatokat kezel az alkalmazás?
-• Beszélgetések: a chat-előzmény legfeljebb 200 üzenetig az alkalmazás privát tárhelyén tárolódik. A tartalom az eszközön marad, amíg törlöd az előzményeket vagy eltávolítod az alkalmazást.
-• Helyi AI-modell: a kiválasztott GGUF modell az alkalmazás privát tárhelyére másolódik. A helyi modellnek küldött prompt és beszélgetési kontextus az eszközön kerül feldolgozásra.
-• Beállítások: például a kiválasztott modell, a hangmód, az avatár, a YOLO és a képernyővezérlés engedélyezési állapota helyi alkalmazásbeállításokban tárolódhat.
-• Fájlok: csak az Android fájlválasztójában vagy mappaválasztójában általad kiválasztott fájlokhoz/mappákhoz fér hozzá. A programozási funkció a kiválasztott szövegfájlokat a helyi modellnek adhatja át; a YOLO mód a kiválasztott munkamappában fájlokat hozhat létre vagy módosíthat.
-• Mikrofon és beszéd: a hangbevitelhez és a Hello Chase funkcióhoz mikrofonengedély szükséges. A Hello Chase a készülék on-device beszédfelismerőjét használja, ha elérhető. A normál hívásmód Android SpeechRecognizer szolgáltatóját használja; az eszköz vagy a beszédfelismerő szolgáltató beállításaitól függően a hang feldolgozása nem feltétlenül kizárólag helyi.
-• Képernyőadatok: kizárólag az Automation kiadásban, és csak az alkalmazáson belüli, valamint az Android Kisegítő lehetőségek beállításában adott külön engedély után. A szolgáltatás az aktív képernyő látható, nem jelszómezőből származó szövegét és kezelőelemeit olvashatja, és műveleteket végezhet.
-• GitHub-adatok: ha bekapcsolod az integrációt, a megadott hozzáférési token, a kiválasztott repository adatai és az általad kért fájlműveletek a GitHub API-val kommunikálnak. A token Android Keystore által védett helyi titkosított tárolóban van.
-• Képgenerálás: ha használod, a prompt és a szükséges API-kérés a kiválasztott képgeneráló szolgáltatóhoz kerül. Az API-kulcs a jelenlegi implementációban csak az adott képernyő-munkamenet memóriájában marad, nem kerül a forráskódba vagy tartós helyi tárolóba.
+## MAGYAR
 
-3. Mikor kerül adat külső szolgáltatóhoz?
-A CHASE helyi modellje alapértelmezésben helyben dolgozik, és az alkalmazás nem továbbítja automatikusan a teljes chatelőzményt egy CHASE felhőszerverre. Külső adatátvitel akkor történik, amikor kifejezetten külső funkciót használsz:
-• GitHub: a kiválasztott repository műveletei a GitHubhoz kerülnek.
-• Képgenerálás: a kép promptja és a kérés a konfigurált képgeneráló API szolgáltatójához kerül.
-• Beszédfelismerés: az Android beszédfelismerő szolgáltatója feldolgozhatja a hangot; ennek módját a készülék és a szolgáltató adatvédelmi tájékoztatója határozza meg.
-A külső szolgáltatók a saját szabályaik szerint kezelhetik az adatokat, akár más országban is. A szolgáltatók adatkezelését a CHASE fejlesztője nem irányítja.
+### 1. Adatkezelő és kapcsolat
+A CHASE AI projekt kiadója és adatvédelmi kapcsolattartója: **Papp Andras**. E-mail: **seaker373@gmail.com**. Projekt: https://github.com/seakergg/Chase-AI. Érintetti kérelmek e-mailben nyújthatók be. Postacímet a kiadó nem adott meg, ezért azt nem tüntetjük fel. Nyilvános, üzletszerű terjesztés előtt ellenőrizni kell, hogy a megadott kapcsolattartási adatok megfelelnek-e a kiadóra és tevékenységére vonatkozó jogi követelményeknek.
 
-4. Mire használjuk az adatokat?
-Az adatok az asszisztens funkcióinak biztosítására, a beszélgetések és beállítások megőrzésére, az általad kért fájl- és GitHub-műveletek elvégzésére, a hangfunkciók működtetésére és a képgenerálási kérés teljesítésére szolgálnak. A jelenlegi Android projektben nincs beépített reklám- vagy analitikai SDK, és nincs szándékos CHASE-központú háttértelemetria.
+### 2. Működési modell
+A CHASE Android-alkalmazása helyi működésre épül. A kiadó nem üzemeltet központi CHASE-chat szervert, és a chatelőzményeket nem kapja meg automatikusan. Külső szolgáltatóhoz akkor kerülhet adat, ha a felhasználó az adott külső funkciót használja.
 
-5. Megőrzés és törlés
-A chat-előzményeket az alkalmazás Új chat funkciójával törölheted. A helyi modelleket és alkalmazásadatokat a beállításokban, illetve az Android alkalmazásadat-kezelőjében távolíthatod el. A fájlmappákhoz adott Android-hozzáférés az Android beállításaiban visszavonható. A képernyővezérlés és a mikrofon engedélye szintén visszavonható az Android beállításaiban. A GitHubon vagy más külső szolgáltatónál már létrejött adatokat külön, az adott szolgáltatónál kell törölnöd.
+### 3. Adatok, célok és megőrzés
+- **Beszélgetések:** legfeljebb 200 üzenet tárolódhat az alkalmazás privát tárhelyén a chat működtetéséhez; törlésig, alkalmazásadat-törlésig vagy eltávolításig.
+- **Beállítások:** a modell, hangmód, avatár és egyéb funkcióbeállítások helyben tárolódhatnak; az alkalmazásadatok törléséig vagy eltávolításáig.
+- **Helyi modell:** a kiválasztott GGUF modell az alkalmazás privát tárhelyére másolódik; eltávolításáig vagy az alkalmazásadatok törléséig.
+- **Fájlok és munkamappa:** csak az Android fájl- vagy mappaválasztójában kiválasztott erőforrásokhoz fér hozzá. A programozási/YOLO funkció a kiválasztott mappában olvashat, létrehozhat vagy módosíthat fájlokat; a biztonsági másolatok a felhasználó tárhelyén, .chase-backups mappában maradhatnak, és külön törlendők.
+- **Mikrofon és beszédfelismerés:** hangbevitelhez és Hello Chase-hez mikrofonengedély kell. A Hello Chase helyi beszédfelismerést használ, ha elérhető. A normál hívásmód Android SpeechRecognizer szolgáltatót használ; a hangot vagy átiratot a rendszer-szolgáltató feldolgozhatja. Nem garantált, hogy minden feldolgozás helyben történik.
+- **Képernyőadatok (Automation kiadás):** csak külön alkalmazáson belüli jóváhagyás és Android Kisegítő lehetőségek engedély után. Az aktív képernyő látható tartalma a feladat végrehajtásakor feldolgozható. A szolgáltatás jelszómezőket nem olvas be, de más érzékeny képernyőtartalmakat a felhasználónak kell elkerülnie. A CHASE nem tárolja ezeket szándékosan tartós chatelőzményként.
+- **GitHub:** a token titkosított formában, Android Keystore által védett kulccsal tárolódik. A token, repository-adatok, fájlnevek, tartalmak és kért műveletek a GitHub API-hoz kerülhetnek a funkció használatakor. A token az eltávolításáig vagy az alkalmazásadatok törléséig marad meg; a GitHubon létrejött változásokat a GitHub-fiókban kell kezelni.
+- **Képgenerálás:** a prompt és a kérés a konfigurált OpenAI API-hoz kerül. Az API-kulcs a jelenlegi implementáció szerint csak az alkalmazás-munkamenet memóriájában marad. Az OpenAI szerint API-adatokat alapértelmezésben nem használnak modelltréningre; az abuse-monitoring naplók általában legfeljebb 30 napig őrizhetnek ügyféltartalmat, kivéve jogi vagy biztonsági okból szükséges hosszabb megőrzést. A konkrét végpont és fiókbeállítás eltérhet.
+- **Diagnosztika:** a jelenlegi Android-forráskódban nincs beépített reklám- vagy analitikai SDK, és nincs szándékos CHASE-háttértelemetria. Android és külső szolgáltatók saját technikai naplókat ettől függetlenül kezelhetnek.
 
-6. Biztonság
-A beszélgetési adatok az alkalmazás privát tárhelyén vannak. A GitHub-token Android Keystore-alapú védelemmel tárolódik. Az alkalmazás nem kérhet tőled jelszót, egyszer használatos kódot vagy helyreállító kódot a CHASE chatben. Ennek ellenére egy elveszett, feltört vagy rosszindulatú programokkal fertőzött eszköz kockázatot jelenthet. A képernyővezérlést csak szükség esetén engedélyezd.
+A helyi, felhasználó által kezdeményezett funkciókhoz szükséges adatkezelés jogalapja a GDPR 6. cikk (1) bekezdés b) pontja lehet. A konkrét jogalapot az adatkezelő tényleges szerepe és az egyes adatfolyamok alapján kell meghatározni. Ez a szerződéses jogalap nem helyettesíti az opcionális vagy külön hozzájárulást igénylő adatkezelések megfelelő hozzájárulását.
 
-7. Gyermekek és kiskorúak
-A szolgáltatás nem kifejezetten gyermekeknek készült. Kiskorúak a szülőjük vagy törvényes képviselőjük közreműködésével használják, és tartsák be a külső szolgáltatók korhatár- és hozzájárulási feltételeit.
+### 4. Címzettek és adattovábbítás
+A funkcióktól függően címzett lehet a GitHub (repository- és fiókműveletek), az OpenAI (képgenerálás), valamint az Android által kiválasztott beszédfelismerő-szolgáltató (hang és/vagy átirat). A szolgáltatók saját adatvédelmi feltételeik szerint járnak el. A GitHub több országban, köztük az Egyesült Államokban is kezelhet adatokat, és EGT-n kívüli adattovábbításnál többek között általános szerződési feltételeket alkalmazhat. Az OpenAI API adatkezeléséről és megőrzéséről a szolgáltató dokumentációja ad részleteket. A beszédfelismerő szolgáltató a készülék gyártójától, Android-verziójától és beállításaitól függ.
 
-8. Az érintettek jogai
-Az alkalmazandó adatvédelmi jog alapján kérheted a személyes adataidhoz való hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását, illetve tiltakozhatsz az adatkezelés ellen. A helyben tárolt adatok nagy részét közvetlenül az alkalmazásban vagy az Android beállításaiban kezelheted. Külső szolgáltatóknál kezelt adatokkal kapcsolatban az adott szolgáltatóhoz is fordulnod kell. Panaszt tehetsz az illetékes adatvédelmi felügyeleti hatóságnál.
+### 5. Érintetti jogok
+Az alkalmazandó jog alapján kérheted a hozzáférést, helyesbítést, törlést, korlátozást, tiltakozhatsz, és kérheted az adathordozhatóságot, ha annak feltételei fennállnak. Hozzájárulás esetén azt bármikor visszavonhatod, a korábbi adatkezelés jogszerűségének érintése nélkül. Kérelmedet a fenti e-mail-címre küldd. A helyi adatokat az alkalmazásban vagy az Android beállításaiban, a külső szolgáltatóknál tárolt adatokat az adott szolgáltatónál is kezelni kell. A kérelmekre a GDPR határidői szerint válaszolunk.
 
-9. Módosítások
-A tájékoztató változhat, ha új adatkezelési funkció kerül az alkalmazásba vagy megváltozik egy meglévő. A lényeges változás új elfogadást kérhet.
+### 6. Panasz
+Magyarország felügyeleti hatósága a Nemzeti Adatvédelmi és Információszabadság Hatóság (NAIH). Cím: 1055 Budapest, Falk Miksa utca 9–11. Web: https://naih.hu/ . E-mail: ugyfelszolgalat@naih.hu. Panaszt tehetsz a szokásos tartózkodási helyed vagy a feltételezett jogsértés helye szerinti felügyeleti hatóságnál is.
 
-Fontos: ez a dokumentum a jelenlegi fejlesztői előzetes ismert működését írja le, nem minősül jogi tanácsnak vagy független auditnak. Nyilvános terjesztés előtt a tényleges kiadói jogi személy adatait, az adatkezelés jogalapjait, a megőrzési időket és a külső szolgáltatók pontos listáját jogi/adatvédelmi szakértővel ellenőrizni kell.
+### 7. Kiskorúak
+A CHASE nem kifejezetten gyermekeknek készült. Kiskorú felhasználó tartsa be a rá és az egyes külső szolgáltatókra vonatkozó korhatár- és szülői hozzájárulási szabályokat. Ne küldj be más személyről érzékeny adatot megfelelő jogosultság nélkül.
+
+### 8. Módosítások
+A tájékoztató új funkció, adatkezelési cél vagy szolgáltató megjelenésekor frissülhet. Lényeges változás esetén az alkalmazás új tájékoztatást és – ha szükséges – új elfogadást kérhet.
+
+## ENGLISH
+
+### 1. Controller and contact
+CHASE AI project publisher and privacy contact: **Papp Andras**. Email: **seaker373@gmail.com**. Project: https://github.com/seakergg/Chase-AI. Data-subject requests may be submitted by email. No postal address is stated because the publisher has not provided one. Before public commercial distribution, verify that the published contact details meet the legal requirements applicable to the publisher and its activities.
+
+### 2. Operating model
+The CHASE Android app is designed for local operation. The publisher does not operate a central CHASE chat server and does not automatically receive chat histories. Data may be sent to external providers when the user chooses the relevant external feature.
+
+### 3. Data, purposes and retention
+- **Chats:** up to 200 messages may be stored in app-private storage to provide chat functionality, until deleted, app data is cleared, or the app is uninstalled.
+- **Settings:** model, voice, avatar, and feature settings may be stored locally until app data is cleared or the app is uninstalled.
+- **Local model:** the selected GGUF model is copied to app-private storage until removed or app data is cleared.
+- **Files and workspace:** the app accesses only resources selected through Android’s file or folder picker. Programming/YOLO may read, create, or modify files in the selected folder; backups may remain in the .chase-backups folder in your storage and must be deleted separately.
+- **Microphone and speech recognition:** voice input and Hello Chase require microphone permission. Hello Chase uses on-device recognition where available. Normal call mode uses Android SpeechRecognizer; the system provider may process audio or transcripts. CHASE does not guarantee all speech processing is local.
+- **Screen data (Automation edition):** processed only after separate in-app approval and Android Accessibility permission. Visible content on the active screen may be processed while a task runs. Password fields are not read, but users should avoid exposing other sensitive screen content. CHASE does not intentionally retain this data as persistent chat history.
+- **GitHub:** the token is encrypted on the device using a key protected by Android Keystore. The token, repository information, file names, contents, and requested operations may be sent to GitHub API when used. The token remains until removed or app data is cleared; changes made on GitHub are managed in your GitHub account.
+- **Image generation:** prompts and requests are sent to the configured OpenAI API. The API key remains in app-session memory under the current implementation. OpenAI states that API data is not used for model training by default; abuse-monitoring logs may generally retain customer content for up to 30 days, unless longer retention is required for legal or security reasons. Endpoint and account settings may differ.
+- **Diagnostics:** the current Android source contains no built-in advertising or analytics SDK and no intentional CHASE background telemetry. Android and external providers may independently process technical logs.
+
+Processing necessary for user-requested local features may rely on GDPR Article 6(1)(b). The applicable legal basis must be determined based on the controller’s actual role and each data flow. This contractual basis does not replace consent required for optional or consent-based processing.
+
+### 4. Recipients and transfers
+Depending on features used, recipients may include GitHub for repository/account operations, OpenAI for image generation, and the Android-selected speech provider for audio and/or transcripts. Providers process data under their own privacy terms. GitHub may process data in multiple countries, including the United States, and may use Standard Contractual Clauses for transfers outside the EEA. OpenAI’s API data handling and retention are described in its documentation. The speech provider depends on device manufacturer, Android version, and settings.
+
+### 5. Your rights
+Under applicable law, you may request access, rectification, erasure, restriction, object to processing, and request data portability where the conditions apply. You may withdraw consent at any time without affecting prior lawful processing. Send requests to the email above. Local data must be managed in the app or Android settings; data held by external providers must also be managed with those providers. Requests are handled within GDPR time limits.
+
+### 6. Complaints
+Hungary’s supervisory authority is the National Authority for Data Protection and Freedom of Information (NAIH). Address: 1055 Budapest, Falk Miksa utca 9–11, Hungary. Website: https://naih.hu/ . Email: ugyfelszolgalat@naih.hu. You may also complain to the supervisory authority in your habitual residence or where the alleged infringement occurred.
+
+### 7. Minors
+CHASE is not specifically designed for children. Minors must follow age limits and parental-consent rules applicable to them and to each external provider. Do not submit another person’s sensitive information unless authorized.
+
+### 8. Changes
+This Notice may be updated when features, processing purposes, or providers change. Material changes may require renewed notice and, where legally required, renewed acknowledgement or consent.
+
+**Provider documentation:**  
+- GDPR Article 13: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/  
+- OpenAI API data controls: https://developers.openai.com/api/docs/guides/your-data  
+- GitHub Privacy Statement: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement  
+- NAIH: https://naih.hu/
+
+**Megjegyzés / Note:** This is a technical draft based on the inspected Android implementation and public provider documentation, not a legal opinion or independent compliance audit. / Ez a ténylegesen ellenőrzött Android-megvalósítás és a szolgáltatói dokumentáció alapján készült technikai tervezet, nem jogi szakvélemény vagy független megfelelőségi audit.
