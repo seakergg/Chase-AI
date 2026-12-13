@@ -524,3 +524,9 @@ if (!autopilotService.includes('SequenceEqual(new[] { "diff", "--check" })') || 
   console.error('Windows Autopilot is missing bounded patch review commands.');
   process.exitCode = 1;
 }
+
+// Autopilot may restore Node dependencies only through fixed, audit-suppressed npm commands.
+if (!autopilotService.includes('SequenceEqual(new[] { "ci", "--no-audit", "--no-fund" })') || !autopilotService.includes('SequenceEqual(new[] { "install", "--no-audit", "--no-fund" })') || !autopilotPersona.includes('npm ci --no-audit --no-fund')) {
+  console.error('Windows Autopilot is missing bounded npm dependency restore.');
+  process.exitCode = 1;
+}
