@@ -426,7 +426,7 @@ for (const [label, ok] of [
   ['workspace backups', windowsAgent.includes('.chase-backups') && windowsAgent.includes('File.WriteAllBytes(backup, change.Original)')],
   ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
   ['no arbitrary shell and fixed Windows script launchers', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && windowsAgent.includes('launcher + " " + string.Join(" ", args)') && windowsAgent.includes('name is "npm" or "flutter"') && !windowsAgent.includes('powershell')],
-  ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(4)') && windowsAgent.includes('combined.Length > 12000')],
+  ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(8)') && windowsAgent.includes('MaxCommandOutputChars = 16000') && windowsAgent.includes('ReadTailAsync') && windowsAgent.includes('retained.Remove(0, retained.Length - maxChars)')],
   ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 16') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
   ['explicit Windows YOLO opt-in', windowsAgentVm.includes('WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') && windowsAgentVm.includes('WorkspaceAgentEnabled\n                        ? await _workspaceAgent.ExecuteAsync') && windowsAgentUi.includes('IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}"')],
   ['Windows Continue button', windowsAgentVm.includes('ContinueAgentCommand') && windowsAgentUi.includes('Content="Folytatás"')],
