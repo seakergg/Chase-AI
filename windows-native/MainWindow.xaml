@@ -42,7 +42,7 @@
     <Grid Grid.Column="1">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid Grid.Row="0" Margin="4,0,4,16">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <controls:ThinkingCloudAvatar Grid.Column="0" Width="54" Height="54" VerticalAlignment="Top">
           <controls:ThinkingCloudAvatar.Style>
             <Style TargetType="{x:Type controls:ThinkingCloudAvatar}">
