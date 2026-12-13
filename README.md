@@ -2,7 +2,7 @@
 
 Standalone Hungarian-first AI assistant for Android and Windows 11. The native apps share the CHASE product direction and agent protocol concepts, but they do **not** yet share one compiled cross-platform inference core.
 
-## Preview release 0.4.4
+## Preview release 0.4.5
 
 See [RELEASE_NOTES_0.4.4.md](RELEASE_NOTES_0.4.4.md) for the version summary and known limitations.
 
@@ -26,7 +26,7 @@ Artifacts are temporary workflow downloads (14-day retention), not permanent Git
 
 ## Android setup and limitations
 
-- Select/import a compatible quantized GGUF model. Inference currently uses CPU; device RAM, heat and model size determine practical performance.
+- First launch automatically downloads the Qwen2.5 1.5B Q4_K_M GGUF model (about 1 GB) from Hugging Face into app-private storage after Terms/Privacy acceptance. Progress is shown; if it fails, tap **AI-modell letöltése** to retry. The model runs locally on CPU; device RAM, heat and model size determine practical performance.
 - Programming + YOLO can edit a selected SAF workspace with backups and bounded file changes. The Standard edition does not declare AccessibilityService; screen automation is available only in the separate Automation edition and requires explicit user enablement. Android cannot run arbitrary project build commands from the workspace agent.
 - Call mode uses Android SpeechRecognizer and TextToSpeech. Hello Chase is an explicitly enabled foreground on-device recognizer; it requires a compatible Hungarian offline speech package and microphone permission. Detection posts a notification that the user must tap; it cannot silently unlock or force-open the app.
 - Bluetooth microphone and playback routing depend on Android and the connected headset.
@@ -35,7 +35,7 @@ Artifacts are temporary workflow downloads (14-day retention), not permanent Git
 
 ## Windows setup and limitations
 
-- Install Ollama or another OpenAI-compatible endpoint separately. Default local endpoint: `http://localhost:11434/v1`; default suggested model: `qwen3:8b`. The model must be downloaded separately.
+- Install and start Ollama once (the AI runtime itself is not bundled). On startup CHASE checks the configured local Ollama model and automatically downloads it through Ollama if missing. The Settings window also has a **Modell letöltése / ellenőrzése Ollamával** action. Default local endpoint: `http://localhost:11434/v1`; default model: `qwen3:8b`. Remote OpenAI-compatible providers are not auto-downloaded.
 - Hardware recommendation reads RAM, available RAM, CPU thread count and architecture. It cannot reliably estimate dedicated GPU VRAM or model quantization.
 - Workspace Autopilot works only inside a user-selected folder, with bounded file edits, backups and allow-listed build/test commands. Build scripts execute code, so only use trusted workspaces.
 - API keys are protected using Windows DPAPI for the current Windows user. Local HTTP is limited to loopback; remote endpoints require HTTPS.
