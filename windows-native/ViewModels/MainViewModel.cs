@@ -193,7 +193,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 Status = WorkspaceAgentEnabled
                     ? $"Autopilot · gondolkodás és végrehajtás ({step + 1}/{maxAgentSteps})…"
                     : "CHASE válasza készül…";
-                response = await _runtime.GenerateAsync(nextPrompt, conversation.Messages.ToArray(), _generationCancellation.Token);
+                var promptForStep = WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)
+                    ? WorkspaceMemoryStore.AddToPrompt(nextPrompt, WorkspacePath)
+                    : nextPrompt;
+                response = await _runtime.GenerateAsync(promptForStep, conversation.Messages.ToArray(), _generationCancellation.Token);
+                if (WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath))
+                    response = WorkspaceMemoryStore.ExtractAndSave(response, WorkspacePath);
                 AgentStepResult toolResult;
                 try
                 {
