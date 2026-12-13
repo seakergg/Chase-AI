@@ -601,7 +601,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                             }
                                             val agentOutput = StringBuilder()
                                             var nextRequest = if (activeSkillId == "programming" && yoloMode)
-                                                "[CHASE_AGENT_ROLE:PLANNER_AND_IMPLEMENTER]\\nTérképezd fel a projektet, készíts rövid tervet, majd hajtsd végre és ellenőrizd a feladatot.\\n" + requestText
+                                                "[CHASE_AGENT_ROLE:PLANNER_AND_IMPLEMENTER]\nTérképezd fel a projektet, készíts rövid tervet, majd hajtsd végre és ellenőrizd a feladatot.\n" + requestText
                                             else requestText
                                             var completedNaturally = false
                                             var reviewPassStarted = false
@@ -626,7 +626,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                                 if (pythonTask == null && changes.isEmpty()) {
                                                     if (activeSkillId == "programming" && yoloMode && !reviewPassStarted) {
                                                         reviewPassStarted = true
-                                                        nextRequest = "[CHASE_AGENT_ROLE:INDEPENDENT_REVIEWER]\\nEllenőrizd független reviewer szerepben a módosított fájlokat, a kért működést és az eddigi eredményeket. Ha hibát vagy hiányzó ellenőrzést találsz, javítsd a rendelkezésre álló eszközökkel, majd ellenőrizd újra. Ha minden rendben, adj végső összefoglalót. Ne ismételd meg a sikeres lépéseket.\\nEredeti kérés: " + text
+                                                        nextRequest = "[CHASE_AGENT_ROLE:INDEPENDENT_REVIEWER]\nEllenőrizd független reviewer szerepben a módosított fájlokat, a kért működést és az eddigi eredményeket. Ha hibát vagy hiányzó ellenőrzést találsz, javítsd a rendelkezésre álló eszközökkel, majd ellenőrizd újra. Ha minden rendben, adj végső összefoglalót. Ne ismételd meg a sikeres lépéseket.\nEredeti kérés: " + text
                                                         continue
                                                     }
                                                     completedNaturally = true
