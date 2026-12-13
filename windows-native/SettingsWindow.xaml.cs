@@ -64,6 +64,22 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private async void DownloadModel_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var endpoint = EndpointBox.Text;
+            var model = ModelBox.Text.Trim();
+            ErrorText.Text = $"Modell ellenőrzése / letöltése: {model}…";
+            await OllamaModelManager.EnsureModelAsync(endpoint, model);
+            ErrorText.Text = $"A(z) {model} modell telepítve és használatra kész.";
+        }
+        catch (Exception error)
+        {
+            ErrorText.Text = "A modell nem tölthető le. Ellenőrizd, hogy az Ollama telepítve van-e és fut-e. " + error.Message;
+        }
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         try
