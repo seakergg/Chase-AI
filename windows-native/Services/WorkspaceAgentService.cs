@@ -12,8 +12,14 @@ public sealed class WorkspaceAgentService
     private const int MaxFilesPerTurn = 5;
     private const int MaxFileBytes = 256 * 1024;
     private const int MaxCommandsPerTurn = 3;
+    private const int MaxReadBytes = 64 * 1024;
+    private const int MaxSearchFiles = 1000;
+    private const int MaxSearchBytes = 2 * 1024 * 1024;
     private static readonly Regex FileBlock = new(@"<CHASE_FILE\s+path=""([^""]+)"">\r?\n([\s\S]*?)</CHASE_FILE>", RegexOptions.Compiled);
     private static readonly Regex CommandBlock = new(@"<CHASE_COMMAND\s+name=""([^""]+)""\s+args=""([^""]*)""\s*/>", RegexOptions.Compiled);
+    private static readonly Regex ReadBlock = new(@"<CHASE_WORKSPACE_READ\s+path=""([^""]+)""\s*/>", RegexOptions.Compiled);
+    private static readonly Regex ListBlock = new(@"<CHASE_WORKSPACE_LIST\s+path=""([^""]*)""\s*/>", RegexOptions.Compiled);
+    private static readonly Regex SearchBlock = new(@"<CHASE_WORKSPACE_SEARCH\s+query=""([^""]+)""\s*/>", RegexOptions.Compiled);
 
     public string WorkspacePath { get; set; } = string.Empty;
 
@@ -21,17 +27,173 @@ public sealed class WorkspaceAgentService
     {
         var files = FileBlock.Matches(response).Cast<Match>().ToArray();
         var commands = CommandBlock.Matches(response).Cast<Match>().ToArray();
-        if (files.Length == 0 && commands.Length == 0) return new(false, string.Empty);
+        var reads = ReadBlock.Matches(response).Cast<Match>().ToArray();
+        var lists = ListBlock.Matches(response).Cast<Match>().ToArray();
+        var searches = SearchBlock.Matches(response).Cast<Match>().ToArray();
+        if (files.Length + commands.Length + reads.Length + lists.Length + searches.Length == 0)
+            return new(false, string.Empty);
         if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))
             throw new InvalidOperationException("A CHASE eszközhívást adott ki, de nincs kiválasztva elérhető munkamappa.");
         if (files.Length > MaxFilesPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 5 fájl módosítható.");
         if (commands.Length > MaxCommandsPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 3 fejlesztői parancs futtatható.");
+        if (reads.Length > 3 || lists.Length > 2 || searches.Length > 1)
+            throw new InvalidOperationException("Olvasási korlát: legfeljebb 3 fájl, 2 mappalista és 1 keresés lépésenként.");
 
         var results = new List<string>();
+        foreach (var list in lists) results.Add(ListWorkspace(list.Groups[1].Value));
+        foreach (var read in reads) results.Add(ReadWorkspaceFile(read.Groups[1].Value));
+        foreach (var search in searches) results.Add(SearchWorkspace(search.Groups[1].Value, cancellationToken));
         if (files.Length > 0) results.Add(ApplyFiles(files));
         foreach (var command in commands)
             results.Add(await RunCommandAsync(command.Groups[1].Value, command.Groups[2].Value, cancellationToken));
         return new(true, string.Join("\n\n", results));
+    }
+
+    private string ListWorkspace(string relative)
+    {
+        var directory = ResolveWorkspacePath(relative, allowRoot: true);
+        if (!Directory.Exists(directory)) throw new DirectoryNotFoundException("A megadott munkaterületi mappa nem található.");
+        RejectReparsePoint(directory);
+        var entries = new List<string>();
+        foreach (var entry in Directory.EnumerateFileSystemEntries(directory).Take(500))
+        {
+            var name = Path.GetFileName(entry);
+            if (IsExcludedPath(name)) continue;
+            var attributes = File.GetAttributes(entry);
+            if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+            var kind = (attributes & FileAttributes.Directory) != 0 ? "[mappa]" : "[fájl]";
+            entries.Add($"{kind} {Path.GetRelativePath(Path.GetFullPath(WorkspacePath), entry).Replace('\\', '/')}");
+            if (entries.Count == 100) break;
+        }
+        return $"Mappatartalom ({(string.IsNullOrEmpty(relative) ? "." : relative}):\n" +
+            (entries.Count == 0 ? "(üres vagy csak kizárt elemeket tartalmaz)" : string.Join("\n", entries)) +
+            (entries.Count == 100 ? "\n… a lista 100 elemnél csonkolva." : string.Empty);
+    }
+
+    private string ReadWorkspaceFile(string relative)
+    {
+        var path = ResolveWorkspacePath(relative, allowRoot: false);
+        if (!File.Exists(path)) throw new FileNotFoundException("A munkaterületi fájl nem található.");
+        RejectPathAncestors(path);
+        if (IsExcludedPath(Path.GetFileName(path))) throw new InvalidOperationException("Ez a fájl biztonsági okból nem olvasható az agenttel.");
+        var info = new FileInfo(path);
+        if (info.Length > MaxReadBytes) throw new InvalidOperationException("Egy fájlból legfeljebb 64 KB olvasható be egy lépésben.");
+        var bytes = File.ReadAllBytes(path);
+        if (bytes.Contains((byte)0)) throw new InvalidOperationException("Bináris fájlt az agent nem olvas be.");
+        try
+        {
+            var content = new UTF8Encoding(false, true).GetString(bytes);
+            return $"Fájl: {relative}\n{content}";
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new InvalidOperationException("A fájl nem érvényes UTF-8 szöveg.");
+        }
+    }
+
+    private string SearchWorkspace(string query, CancellationToken cancellationToken)
+    {
+        query = query.Trim();
+        if (query.Length is < 2 or > 100) throw new InvalidOperationException("A keresőkifejezés 2–100 karakteres legyen.");
+        var root = Path.GetFullPath(WorkspacePath);
+        RejectReparsePoint(root);
+        var pending = new Stack<string>();
+        pending.Push(root);
+        var matches = new List<string>();
+        var scannedFiles = 0;
+        var scannedBytes = 0;
+        var truncated = false;
+        while (pending.Count > 0 && scannedFiles < MaxSearchFiles && scannedBytes < MaxSearchBytes && matches.Count < 30)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var directory = pending.Pop();
+            IEnumerable<string> entries;
+            try { entries = Directory.EnumerateFileSystemEntries(directory).ToArray(); }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            foreach (var entry in entries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                FileAttributes attributes;
+                try { attributes = File.GetAttributes(entry); }
+                catch (IOException) { continue; }
+                catch (UnauthorizedAccessException) { continue; }
+                if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+                var name = Path.GetFileName(entry);
+                if (IsExcludedPath(name)) continue;
+                if ((attributes & FileAttributes.Directory) != 0)
+                {
+                    pending.Push(entry);
+                    continue;
+                }
+                scannedFiles++;
+                if (scannedFiles > MaxSearchFiles) { truncated = true; break; }
+                try
+                {
+                    var info = new FileInfo(entry);
+                    if (info.Length > MaxReadBytes || scannedBytes + info.Length > MaxSearchBytes) { truncated = true; continue; }
+                    var bytes = File.ReadAllBytes(entry);
+                    scannedBytes += bytes.Length;
+                    if (bytes.Contains((byte)0)) continue;
+                    var content = new UTF8Encoding(false, true).GetString(bytes);
+                    var lines = content.Split('\n');
+                    for (var index = 0; index < lines.Length && matches.Count < 30; index++)
+                    {
+                        if (lines[index].Contains(query, StringComparison.OrdinalIgnoreCase))
+                        {
+                            var line = lines[index].Trim();
+                            if (line.Length > 240) line = line[..240] + "…";
+                            matches.Add($"{Path.GetRelativePath(root, entry).Replace('\\', '/') }:{index + 1}: {line}");
+                        }
+                    }
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                catch (DecoderFallbackException) { }
+                if (matches.Count >= 30) { truncated = true; break; }
+            }
+        }
+        if (pending.Count > 0 || scannedFiles >= MaxSearchFiles || scannedBytes >= MaxSearchBytes) truncated = true;
+        return $"Munkaterületi keresés: \"{query}\" · átvizsgált fájlok: {Math.Min(scannedFiles, MaxSearchFiles)} · találatok: {matches.Count}\n" +
+            (matches.Count == 0 ? "Nincs találat a beolvasott szövegfájlokban." : string.Join("\n", matches)) +
+            (truncated ? "\nA keresés biztonsági korlát miatt részleges." : string.Empty);
+    }
+
+    private string ResolveWorkspacePath(string relative, bool allowRoot)
+    {
+        var root = Path.GetFullPath(WorkspacePath);
+        RejectReparsePoint(root);
+        if (string.IsNullOrWhiteSpace(relative))
+        {
+            if (allowRoot) return root;
+            throw new InvalidOperationException("A fájl relatív útvonala kötelező.");
+        }
+        ValidateRelativePath(relative);
+        var target = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Az útvonal kilépne a kiválasztott munkamappából.");
+        RejectPathAncestors(target);
+        return target;
+    }
+
+    private void RejectPathAncestors(string path)
+    {
+        var root = Path.GetFullPath(WorkspacePath);
+        var cursor = path;
+        while (!string.Equals(cursor, root, StringComparison.OrdinalIgnoreCase))
+        {
+            if (File.Exists(cursor) || Directory.Exists(cursor)) RejectReparsePoint(cursor);
+            cursor = Path.GetDirectoryName(cursor) ?? root;
+        }
+    }
+
+    private static bool IsExcludedPath(string name)
+    {
+        var lower = name.ToLowerInvariant();
+        return lower is ".git" or ".chase-backups" or "node_modules" or "bin" or "obj" or ".vs" or
+            ".env" or "secrets.json" or "credentials.json" or "id_rsa" or "id_ed25519" ||
+            lower.StartsWith(".env.") || lower.EndsWith(".pem") || lower.EndsWith(".key") ||
+            lower.EndsWith(".p12") || lower.EndsWith(".jks") || lower.EndsWith(".keystore");
     }
 
     private string ApplyFiles(Match[] matches)
@@ -43,21 +205,10 @@ public sealed class WorkspaceAgentService
         {
             var relative = match.Groups[1].Value.Trim();
             ValidateRelativePath(relative);
-            var target = Path.GetFullPath(Path.Combine(root, relative));
-            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("A fájlútvonal kilépne a kiválasztott munkamappából.");
-            var cursor = target;
-            while (!string.Equals(cursor, root, StringComparison.OrdinalIgnoreCase))
-            {
-                if (File.Exists(cursor) || Directory.Exists(cursor)) RejectReparsePoint(cursor);
-                cursor = Path.GetDirectoryName(cursor) ?? root;
-            }
+            var target = ResolveWorkspacePath(relative, allowRoot: false);
             var name = Path.GetFileName(target);
-            var lower = name.ToLowerInvariant();
-            if (lower == ".env" || lower.StartsWith(".env.") || lower.EndsWith(".pem") || lower.EndsWith(".key") ||
-                lower.EndsWith(".p12") || lower.EndsWith(".jks") || lower.EndsWith(".keystore") ||
-                lower is "id_rsa" or "id_ed25519" || relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(x => x.Equals(".git", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("A munkaterület-ügynök nem módosíthat titok-, kulcs- vagy Git-metaadat fájlokat.");
+            if (IsExcludedPath(name))
+                throw new InvalidOperationException("A munkaterület-ügynök nem módosíthat titok-, kulcs- vagy kizárt mappa fájlokat.");
             var bytes = new UTF8Encoding(false, true).GetBytes(match.Groups[2].Value.TrimEnd('\r', '\n'));
             if (bytes.Length > MaxFileBytes) throw new InvalidOperationException("Egy fájl legfeljebb 256 KB lehet.");
             if (bytes.Contains((byte)0)) throw new InvalidOperationException("Bináris fájl nem írható automatikusan.");
@@ -97,7 +248,7 @@ public sealed class WorkspaceAgentService
     private static void RejectReparsePoint(string path)
     {
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidOperationException("Szimbolikus linket vagy reparse pointot a CHASE nem módosít automatikusan.");
+            throw new InvalidOperationException("Szimbolikus linket vagy reparse pointot a CHASE nem kezel automatikusan.");
     }
 
     private static void ValidateRelativePath(string path)
