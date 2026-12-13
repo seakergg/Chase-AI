@@ -10,7 +10,7 @@ class ChasePythonRuntime(context: Context) {
     private val appContext = context.applicationContext
 
     suspend fun run(source: String): String = withContext(Dispatchers.IO) {
-        require(source.length <= 12000) { "A Python-feladat túl hosszú (max. 12 000 karakter)." }
+        require(source.length <= 24000) { "A Python-feladat túl hosszú (max. 24 000 karakter)." }
         if (!Python.isStarted()) Python.start(AndroidPlatform(appContext))
         val bridge = ScreenBridge()
         val module = Python.getInstance().getModule("chase_runtime")
