@@ -75,3 +75,7 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 
 ## Default CHASE personality
 The Android local-model runtime always prepends `ChasePersona.systemInstruction` before the active skill instructions. It defines CHASE as a natural, direct, collaborative assistant that uses the user's language, carries relevant conversation context forward, takes initiative on practical work and reports tool/build outcomes honestly. This is a default behavior prompt, not a guarantee that every third-party or local model will follow it perfectly.
+
+
+## Visual system
+The native Android UI now uses a unified dark navy foundation with cyan primary actions, violet secondary accents, rounded message surfaces and high-contrast text. The design is intentionally responsive to narrow phone layouts; future iterations will consolidate the crowded top-bar actions into a compact navigation/menu surface rather than reducing the chat area.
