@@ -16,6 +16,7 @@ public partial class SettingsWindow : Window
         EndpointBox.Text = settings.Endpoint;
         ModelBox.Text = settings.Model;
         ApiKeyBox.Password = settings.ApiKey;
+        ShowThinkingAvatarBox.IsChecked = settings.ShowThinkingAvatar;
         EngineStrengthBox.SelectedIndex = settings.EngineStrength switch
         {
             "balanced" => 0,
@@ -72,6 +73,7 @@ public partial class SettingsWindow : Window
                 Endpoint = EndpointBox.Text,
                 Model = ModelBox.Text,
                 ApiKey = ApiKeyBox.Password,
+                ShowThinkingAvatar = ShowThinkingAvatarBox.IsChecked == true,
                 EngineStrength = EngineStrengthBox.SelectedItem is ComboBoxItem selected && selected.Tag is string profile
                     ? profile
                     : "strong"
