@@ -518,3 +518,9 @@ for (const [label, ok] of [
 ]) {
   if (!ok) { console.error('Windows Autopilot is missing ' + label + '.'); process.exitCode = 1; }
 }
+
+// Autopilot can review its patch without exposing arbitrary Git operations.
+if (!autopilotService.includes('SequenceEqual(new[] { "diff", "--check" })') || !autopilotService.includes('SequenceEqual(new[] { "diff", "--stat" })') || !autopilotPersona.includes('inspect the diff summary')) {
+  console.error('Windows Autopilot is missing bounded patch review commands.');
+  process.exitCode = 1;
+}
