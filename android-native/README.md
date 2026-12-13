@@ -48,7 +48,7 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 
 ### Android call mode and long-form reading
 - Call mode uses Android TextToSpeech with the Hungarian locale and streams generated response text into speech chunks while local inference is still running.
-- With microphone permission granted, the app uses Android `SpeechRecognizer` directly (without launching a separate dictation screen): recognized speech is submitted automatically, CHASE responds aloud, and listening resumes after speech playback finishes. This is hands-free turn-taking. The optional Hello Chase service adds an explicit, foreground, on-device wake phrase listener; it requires a supported Hungarian offline recognizer, a visible persistent notification and microphone permission. When it hears the phrase it posts a notification; Android requires the user to tap that notification to open the app. It cannot silently force the locked screen to open.
+- With microphone permission granted, the app uses Android `SpeechRecognizer` directly (without launching a separate dictation screen): recognized speech is submitted automatically, CHASE responds aloud, and listening resumes after speech playback finishes. This is hands-free turn-taking. The optional Hello Chase service adds an explicit, foreground, on-device wake phrase listener; it requires a supported Hungarian offline recognizer, a visible persistent notification and microphone permission. When it hears the phrase it posts a notification; Android requires the user to tap that notification to open the app. After the tap, CHASE stops the wake listener and starts its normal Hungarian voice turn-taking mode. It cannot silently force the locked screen to open.
 - The user can disable call mode or stop speech. Android audio routing determines whether playback and microphone input use the phone or a connected Bluetooth headset.
 - The PDF action extracts selectable text with PDFBox and queues it to TextToSpeech in bounded chunks. Password-protected PDFs and image-only/scanned PDFs are not supported yet; scanned documents still need OCR. Very large documents are bounded by a one-million-character extraction cap.
 - Common exact counting requests such as “számolj el ezerig” are handled deterministically from 1 to 1,000 rather than relying on a language model's output-token budget. Other open-ended long answers still depend on the selected model's context and generation limits.
@@ -57,7 +57,7 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 
 ## Hello Chase wake phrase
 - Settings can start or stop an explicitly user-enabled foreground microphone service. It uses Android's on-device SpeechRecognizer only; it does not fall back to a cloud recognizer.
-- The service listens for “Hello Chase” while active and displays a persistent microphone notification with a stop action. On detection it posts a notification that opens CHASE when tapped.
+- The service listens for “Hello Chase” while active and displays a persistent microphone notification with a stop action. On detection it posts a notification that opens CHASE when tapped; the app then switches into its normal voice conversation mode.
 - Android may restrict background microphone services, battery optimization may stop recognition, and Hungarian offline language support varies by device. The feature must be validated on the target phone; it is not guaranteed wake-word hardware support or a screen-unlock bypass.
 
 ## Python screen automation (YOLO)
