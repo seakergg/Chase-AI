@@ -252,6 +252,8 @@ for (const [label, ok] of [
 
 // Windows chat controls: cancellation, timeout, and conversation reset.
 const windowsVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsVmMemory = windowsVm;
+const windowsPersonaMemory = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
 const windowsXaml = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
 for (const [label, ok] of [
   ['Windows generation cancellation token', windowsVm.includes('CancellationTokenSource') && windowsVm.includes('_generationCancellation.Token')],
@@ -413,6 +415,20 @@ for (const [label, ok] of [
   ['settings toggle and permission gate', androidMainActivity.includes('Hello Chase bekapcsolása') && androidMainActivity.includes('helloWakePermissionLauncher')]
 ]) {
   if (!ok) { console.error('Hello Chase wake service is missing ' + label + '.'); process.exitCode = 1; }
+}
+
+// Windows Autopilot memory must be local, workspace-scoped, bounded and secret-aware.
+const workspaceMemory = fs.readFileSync('windows-native/Services/WorkspaceMemoryStore.cs', 'utf8');
+for (const [label, ok] of [
+  ['workspace-path-scoped memory', workspaceMemory.includes('GetWorkspaceKey(workspacePath)') && workspaceMemory.includes('SHA256.HashData')],
+  ['local app-data memory storage', workspaceMemory.includes('Environment.SpecialFolder.LocalApplicationData') && workspaceMemory.includes('"workspace-memory"')],
+  ['bounded memory size', workspaceMemory.includes('MaxMemoryChars = 6000')],
+  ['credential-like memory rejection', workspaceMemory.includes('SensitiveContent.IsMatch(proposed)')],
+  ['memory prompt injection', windowsVmMemory.includes('WorkspaceMemoryStore.AddToPrompt')],
+  ['memory extraction and persistence', windowsVmMemory.includes('WorkspaceMemoryStore.ExtractAndSave')],
+  ['memory protocol documented to agent', windowsPersonaMemory.includes('<CHASE_MEMORY>')]
+]) {
+  if (!ok) { console.error('Persistent workspace memory is missing ' + label + '.'); process.exitCode = 1; }
 }
 
 // Default CHASE personality must be applied to both native clients.
