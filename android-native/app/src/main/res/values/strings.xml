@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">CHASE AI</string>
+    <string name="chase_accessibility_description">CHASE képernyővezérlés: csak a felhasználó által elindított automatizálási feladatokhoz.</string>
+</resources>
