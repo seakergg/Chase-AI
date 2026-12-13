@@ -425,7 +425,7 @@ for (const [label, ok] of [
   ['bounded file write count and size', windowsAgent.includes('MaxFilesPerTurn = 5') && windowsAgent.includes('MaxFileBytes = 256 * 1024')],
   ['workspace backups', windowsAgent.includes('.chase-backups') && windowsAgent.includes('File.Copy(change.Path, backup, true)')],
   ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
-  ['no shell command interpolation', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && !windowsAgent.includes('cmd.exe') && !windowsAgent.includes('powershell')],
+  ['no arbitrary shell and fixed Windows script launchers', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && windowsAgent.includes('launcher + " " + string.Join(" ", args)') && windowsAgent.includes('name is "npm" or "flutter"') && !windowsAgent.includes('powershell')],
   ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(4)') && windowsAgent.includes('combined.Length > 12000')],
   ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 16') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
   ['explicit Windows YOLO opt-in', windowsAgentVm.includes('WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') && windowsAgentVm.includes('WorkspaceAgentEnabled\n                        ? await _workspaceAgent.ExecuteAsync') && windowsAgentUi.includes('IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}"')],
