@@ -1,10 +1,47 @@
 <Application x:Class="Chase.Windows.App" StartupUri="MainWindow.xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Application.Resources>
-    <SolidColorBrush x:Key="WindowBackground" Color="#0B1020"/>
-    <SolidColorBrush x:Key="PanelBackground" Color="#121A2B"/>
-    <SolidColorBrush x:Key="PanelBorder" Color="#26334A"/>
-    <SolidColorBrush x:Key="AccentBrush" Color="#64B5F6"/>
-    <SolidColorBrush x:Key="PrimaryText" Color="#EDF3FF"/>
+    <LinearGradientBrush x:Key="WindowBackground" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#070B16" Offset="0"/>
+      <GradientStop Color="#0B1426" Offset="0.55"/>
+      <GradientStop Color="#11152A" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="PanelBackground" Color="#E6121D32"/>
+    <SolidColorBrush x:Key="PanelBorder" Color="#34445F"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#63E4FF"/>
+    <SolidColorBrush x:Key="SecondaryAccentBrush" Color="#A78BFA"/>
+    <SolidColorBrush x:Key="PrimaryText" Color="#F1F6FF"/>
     <SolidColorBrush x:Key="MutedText" Color="#9AAAC2"/>
+    <Style TargetType="{x:Type Button}">
+      <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
+      <Setter Property="Background" Value="#1B2A43"/>
+      <Setter Property="BorderBrush" Value="#344B6B"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.92"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.76"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.38"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="{x:Type TextBox}">
+      <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
+      <Setter Property="SelectionBrush" Value="#6655C8F0"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
   </Application.Resources>
 </Application>
