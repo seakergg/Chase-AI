@@ -1,4 +1,4 @@
-name: CHASE Windows 11 build
+name: CHASE Windows 11 build and portable package
 
 on:
   push:
@@ -23,6 +23,7 @@ concurrency:
 jobs:
   windows-build:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,3 +33,12 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Build Windows client
         run: dotnet build windows-native/Chase.Windows.csproj --configuration Release
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish windows-native/Chase.Windows.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishReadyToRun=true
+      - name: Upload portable Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: chase-windows-x64-portable
+          path: windows-native/bin/Release/net8.0-windows/win-x64/publish/
+          if-no-files-found: error
+          retention-days: 14
