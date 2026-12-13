@@ -428,9 +428,22 @@ public sealed class WorkspaceAgentService
         if (name.Equals("go", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "test", "./..." }) || args.SequenceEqual(new[] { "build", "./..." });
         if (name.Equals("git", StringComparison.OrdinalIgnoreCase))
-            return args.SequenceEqual(new[] { "status", "--short" }) ||
+        {
+            if (args.SequenceEqual(new[] { "status", "--short" }) ||
                 args.SequenceEqual(new[] { "diff", "--check" }) ||
-                args.SequenceEqual(new[] { "diff", "--stat" });
+                args.SequenceEqual(new[] { "diff", "--stat" }) ||
+                args.SequenceEqual(new[] { "diff", "--name-only" }))
+                return true;
+            if (args.Length == 5 && args[0] == "diff" && args[1] == "--no-ext-diff" &&
+                args[2] == "--unified=3" && args[3] == "--")
+            {
+                var path = args[4];
+                return !string.IsNullOrWhiteSpace(path) && !Path.IsPathRooted(path) &&
+                    !path.Contains(':') && !path.Contains('\\') &&
+                    !path.Split('/').Any(part => string.IsNullOrWhiteSpace(part) || part is "." or ".." || IsExcludedPath(part));
+            }
+            return false;
+        }
         return false;
     }
 }
