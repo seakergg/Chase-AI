@@ -377,6 +377,7 @@ private fun ChaseApp() {
     var showFiles by remember { mutableStateOf(false) }
     var showGitHub by remember { mutableStateOf(false) }
     var showSkills by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var activeSkillId by remember { mutableStateOf("") }
     var activeSkillProjectContext by remember { mutableStateOf("") }
     var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
@@ -739,6 +740,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                         }) { Text(if (voiceMode) "Hívás: BE" else "Hívás") }
                         TextButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !busy) { Text("PDF felolvasása") }
                         if (voiceMode) TextButton(onClick = { tts.stop(); speechBuffer.clear(); status = "A felolvasás leállt." }) { Text("Beszéd leállítása") }
+                        TextButton(onClick = { showSettings = true }) { Text("Beállítások") }
                         if (!showFiles) TextButton(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }) { Text("Modell") }
                     }
                 )
@@ -868,6 +870,21 @@ You also have bounded Python screen automation. For a requested screen task, emi
                 }
             }
         }
+        if (showSettings) AlertDialog(
+            onDismissRequest = { showSettings = false },
+            title = { Text("CHASE AI · Beállítások") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Köszönjük, hogy használod a CHASE AI-t. Ha szeretnéd támogatni a fejlesztést, itt önkéntesen megteheted.")
+                    TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://revolut.me/papp_td_g1er")))
+                        }.onFailure { status = "A támogatási oldal nem nyitható meg: " + (it.message ?: "ismeretlen hiba") }
+                    }) { Text("☕ Buy us a coffee") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSettings = false }) { Text("Bezárás") } }
+        )
     }
 }
 
