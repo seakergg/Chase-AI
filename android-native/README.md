@@ -43,17 +43,22 @@ In Programming mode, assistant replies containing a fenced code block expose a s
 
 
 ### Opt-in YOLO mode
-The Programming screen includes an opt-in YOLO switch. When enabled, the model may return complete file replacements using CHASE_FILE path markers; the app applies only those marked files to the previously selected SAF workspace without per-file approval. Paths are relative and traversal is rejected. Each response is limited to five files and each file to 256 KB. Existing text files are backed up in the workspace's .chase-backups folder before overwrite. Binary files are rejected. The Android agent can also use its restricted Python screen automation in the same multi-step loop. It still cannot run arbitrary shell/build commands or automatically commit to GitHub; GitHub commits retain their explicit confirmation dialog. Turn the switch off to return to the review-first workflow.
+The Programming screen includes an opt-in YOLO switch. When enabled, the model may return complete file replacements using CHASE_FILE path markers; the app applies only those marked files to the previously selected SAF workspace without per-file approval. Paths are relative and traversal is rejected. Each response is limited to ten files and each file to 512 KB. Existing text files are backed up in the workspace's .chase-backups folder before overwrite. Binary files are rejected. The Android agent can also use its restricted Python screen automation in the same multi-step loop. It still cannot run arbitrary shell/build commands or automatically commit to GitHub; GitHub commits retain their explicit confirmation dialog. Turn the switch off to return to the review-first workflow.
 
 
 ### Android call mode and long-form reading
 - Call mode uses Android TextToSpeech with the Hungarian locale and streams generated response text into speech chunks while local inference is still running.
-- With microphone permission granted, the app uses Android `SpeechRecognizer` directly (without launching a separate dictation screen): recognized speech is submitted automatically, CHASE responds aloud, and listening resumes after speech playback finishes. This is hands-free turn-taking, not an always-on wake-word service; availability and recognition quality depend on the Android speech-recognition provider installed on the device.
+- With microphone permission granted, the app uses Android `SpeechRecognizer` directly (without launching a separate dictation screen): recognized speech is submitted automatically, CHASE responds aloud, and listening resumes after speech playback finishes. This is hands-free turn-taking. The optional Hello Chase service adds an explicit, foreground, on-device wake phrase listener; it requires a supported Hungarian offline recognizer, a visible persistent notification and microphone permission. When it hears the phrase it posts a notification; Android requires the user to tap that notification to open the app. It cannot silently force the locked screen to open.
 - The user can disable call mode or stop speech. Android audio routing determines whether playback and microphone input use the phone or a connected Bluetooth headset.
 - The PDF action extracts selectable text with PDFBox and queues it to TextToSpeech in bounded chunks. Password-protected PDFs and image-only/scanned PDFs are not supported yet; scanned documents still need OCR. Very large documents are bounded by a one-million-character extraction cap.
 - Common exact counting requests such as “számolj el ezerig” are handled deterministically from 1 to 1,000 rather than relying on a language model's output-token budget. Other open-ended long answers still depend on the selected model's context and generation limits.
 - These features require Android CI validation and physical-device testing. They are not yet release-certified.
 
+
+## Hello Chase wake phrase
+- Settings can start or stop an explicitly user-enabled foreground microphone service. It uses Android's on-device SpeechRecognizer only; it does not fall back to a cloud recognizer.
+- The service listens for “Hello Chase” while active and displays a persistent microphone notification with a stop action. On detection it posts a notification that opens CHASE when tapped.
+- Android may restrict background microphone services, battery optimization may stop recognition, and Hungarian offline language support varies by device. The feature must be validated on the target phone; it is not guaranteed wake-word hardware support or a screen-unlock bypass.
 
 ## Python screen automation (YOLO)
 - The Android app bundles Python 3.11 using Chaquopy. The programming skill can emit a bounded `<CHASE_PYTHON>` task which runs only when Programming + YOLO are enabled.
@@ -65,9 +70,9 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 
 
 ### Multi-step YOLO agent loop
-- In Android Programming + YOLO mode, a single user task can now run through up to 24 model/tool turns without the user manually sending "continue" after each tool call.
+- In Android Programming + YOLO mode, a single user task can now run through up to 48 model/tool turns without the user manually sending "continue" after each tool call.
 - On each turn the model may return bounded Python screen automation and/or complete workspace file replacements. CHASE executes the requested permitted tools, feeds their results back into the next model turn, and asks the model to decide the next step.
-- The loop ends when the model returns a response without another tool call or when the 48-turn safety limit is reached. If the limit is reached, a Folytatás button lets the user continue the same task. The limit prevents an accidental infinite loop; it is not proof that the requested project is complete.
+- The loop ends when the model returns a response without another tool call or when the 48-turn safety limit is reached. If the limit is reached, a Folytatás button lets the user continue the same task. The doubled limit provides longer autonomous runs while still preventing an accidental infinite loop; it is not proof that the requested project is complete.
 - Each Python run is limited to 40 screen actions. Every tap, text entry or Back action must be preceded by `continue_task()`. Python has no general shell, filesystem or network access. The Android app cannot independently run arbitrary Gradle/npm build commands against a project folder; a desktop developer host is required for full build/test automation.
 - Android screen automation requires the user to enable CHASE's AccessibilityService in system settings. Credential entry, OAuth consent, MFA and other security challenges remain user-controlled.
 - The Windows 11 preview now includes a separate workspace agent host with user-selected folder scope, opt-in YOLO mode, bounded file editing, backups, an allow-listed build/test runner, cancellation, output capture and multi-step result feedback. It is not an unrestricted shell or cloud computer.
