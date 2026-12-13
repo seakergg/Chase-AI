@@ -378,7 +378,9 @@ private fun ChaseApp() {
     var activeSkillId by remember { mutableStateOf("") }
     var activeSkillProjectContext by remember { mutableStateOf("") }
     var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
-    var yoloMode by remember { mutableStateOf(context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
+    var yoloMode by remember
+var agentContinuationAvailable by remember { mutableStateOf(false) }
+ { mutableStateOf(context.getSharedPreferences("chase-yolo", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -486,6 +488,8 @@ private fun ChaseApp() {
 
 
     val submitPrompt: () -> Unit = {
+                                    agentContinuationAvailable = false
+
                                     val text = prompt.trim()
                                     if (voiceMode) voiceTurnPending = true
                                     prompt = ""
@@ -550,7 +554,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                             var nextRequest = requestText
                                             var completedNaturally = false
                                             var toolTurns = 0
-                                            for (agentStep in 0 until 8) {
+                                            for (agentStep in 0 until 24) {
                                                 val turnResponse = activeEngine.generate(nextRequest, priorMessages, systemInstruction) { token ->
                                                     mainHandler.post {
                                                         if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) {
@@ -575,12 +579,15 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                                 }
                                                 toolTurns++
                                                 nextRequest = "[CHASE_AGENT_CONTINUATION]\nAz előző lépés eredménye:\n" + toolResults.joinToString("\n") + "\nFolytasd az eredeti feladatot. Értékeld az eredményt, válaszd ki a következő lépést, és szükség esetén adj ki új eszközhívást. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket.\nEredeti kérés: " + text
-                                                if (agentStep == 7) agentOutput.append("\n\nA munkamenet elérte a 8 lépéses futási korlátot; folytatás szükséges lehet.")
+                                                if (agentStep == 23) agentOutput.append("\n\nA munkamenet elérte a 24 lépéses futási korlátot. A Folytatás gombbal ugyaninnen tovább dolgozhatsz.")
                                             }
                                             val finalResponse = agentOutput.toString()
                                             val displayedResponse = finalResponse
                                             if (assistantIndex < messages.size && !messages[assistantIndex].fromUser) messages[assistantIndex] = ChatMessage(false, displayedResponse)
-                                            if (toolTurns > 0) status = if (completedNaturally) "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva." else "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva; a folytatási korlát elérve."
+                                            if (toolTurns > 0) {
+                                                agentContinuationAvailable = !completedNaturally && toolTurns >= 24
+                                                status = if (completedNaturally) "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva." else "YOLO munkamenet: " + toolTurns + " eszközlépés végrehajtva; a folytatáshoz használd a Folytatás gombot."
+                                            }
                                         } catch (error: Exception) {
                                             status = error.message ?: "A helyi modell nem érhető el."
                                             val errorText = "A helyi generálás nem sikerült: ${error.message ?: "ismeretlen hiba"}"
@@ -775,6 +782,12 @@ You also have bounded Python screen automation. For a requested screen task, emi
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(status, style = MaterialTheme.typography.bodySmall)
+                        if (agentContinuationAvailable && !busy) {
+                            TextButton(onClick = {
+                                prompt = "Folytasd az előző YOLO fejlesztési feladatot az eddigi beszélgetés és eszközeredmények alapján. Ellenőrizd, mi maradt hátra, majd folytasd a következő konkrét lépéssel."
+                                submitPrompt()
+                            }) { Text("Folytatás") }
+                        }
                         if (activeSkillId == "programming") {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
