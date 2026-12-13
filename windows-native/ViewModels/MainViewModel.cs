@@ -161,8 +161,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(Conversations));
         PersistHistory();
         IsBusy = true;
-        _generationCancellation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        Status = "CHASE válasza készül…";
+        _generationCancellation = new CancellationTokenSource(
+            WorkspaceAgentEnabled ? TimeSpan.FromMinutes(20) : TimeSpan.FromMinutes(2));
+        Status = WorkspaceAgentEnabled ? "Autopilot · feladat indítása…" : "CHASE válasza készül…";
         try
         {
             AgentContinuationAvailable = false;
@@ -173,12 +174,31 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var completedNaturally = false;
             var toolTurns = 0;
             string response = string.Empty;
-            for (var step = 0; step < 8; step++)
+            const int maxAgentSteps = 16;
+            for (var step = 0; step < maxAgentSteps; step++)
             {
+                _generationCancellation.Token.ThrowIfCancellationRequested();
+                Status = WorkspaceAgentEnabled
+                    ? $"Autopilot · gondolkodás és végrehajtás ({step + 1}/{maxAgentSteps})…"
+                    : "CHASE válasza készül…";
                 response = await _runtime.GenerateAsync(nextPrompt, conversation.Messages.ToArray(), _generationCancellation.Token);
-                var toolResult = WorkspaceAgentEnabled
-                    ? await _workspaceAgent.ExecuteAsync(response, _generationCancellation.Token)
-                    : new AgentStepResult(false, string.Empty);
+                AgentStepResult toolResult;
+                try
+                {
+                    toolResult = WorkspaceAgentEnabled
+                        ? await _workspaceAgent.ExecuteAsync(response, _generationCancellation.Token)
+                        : new AgentStepResult(false, string.Empty);
+                }
+                catch (OperationCanceledException) when (_generationCancellation.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception toolError)
+                {
+                    toolResult = new AgentStepResult(true,
+                        "AZ ESZKÖZHÍVÁS HIBÁZOTT. Ne ismételd vakon ugyanazt a hívást. Elemezd az okot, javítsd a tervet vagy kérj egy másik biztonságos műveletet. Hiba: " +
+                        toolError.GetType().Name + ": " + toolError.Message);
+                }
                 if (!toolResult.HasTools)
                 {
                     completedNaturally = true;
@@ -189,12 +209,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 conversation.Messages.Add(new ChatMessage("assistant", "[CHASE_TOOL_RESULT]\\n" + toolResult.Output, DateTimeOffset.Now));
                 PersistHistory();
                 nextPrompt = "[CHASE_AGENT_CONTINUATION]\\nAz előző eszközlépés eredménye:\\n" + toolResult.Output +
-                    "\\nFolytasd az eredeti feladatot. Értékeld az eredményt, szükség esetén javítsd a hibákat és futtasd újra az engedélyezett ellenőrzéseket. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket. Eredeti kérés: " + text;
+                    "\\nFolytasd az eredeti feladatot. Értékeld az eredményt, szükség esetén javítsd a hibákat és futtasd újra az engedélyezett ellenőrzéseket. Sikertelen build vagy teszt esetén elemezd a pontos hibát, javítsd a forráskódot, majd futtasd újra a megfelelő ellenőrzést. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket. Eredeti kérés: " + text;
             }
-            if (!completedNaturally && toolTurns >= 8)
+            if (!completedNaturally && toolTurns >= maxAgentSteps)
             {
                 AgentContinuationAvailable = true;
-                response = "A CHASE elérte a 8 eszközlépéses futási keretet. A Folytatás gombbal ugyanennek a feladatnak a munkáját tovább tudja vinni.";
+                response = $"A CHASE elérte a {maxAgentSteps} eszközlépéses Autopilot-keretet. A Folytatás gombbal ugyanennek a feladatnak a munkáját tovább tudja vinni.";
             }
             conversation.Messages.Add(new ChatMessage("assistant", response, DateTimeOffset.Now));
             Status = toolTurns > 0 ? $"Fejlesztési munkamenet: {toolTurns} eszközlépés. " + (completedNaturally ? "A CHASE befejezte." : "Folytatás szükséges.") : "Válasz elkészült";
