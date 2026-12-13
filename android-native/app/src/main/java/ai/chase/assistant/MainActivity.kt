@@ -40,7 +40,7 @@ data class ChatMessage(val fromUser: Boolean, val text: String)
 private data class CodeExportBlock(val extension: String, val source: String)
 
 private fun parseYoloPythonBlock(text: String): String? {
-    val match = Regex("""<CHASE_PYTHON>\\s*([\\s\\S]*?)\\s*</CHASE_PYTHON>""").find(text) ?: return null
+    val match = Regex("""<CHASE_PYTHON>\s*([\s\S]*?)\s*</CHASE_PYTHON>""").find(text) ?: return null
     return match.groupValues[1].takeIf { it.isNotBlank() && it.length <= 12000 }
 }
 
