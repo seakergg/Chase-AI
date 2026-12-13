@@ -4,6 +4,8 @@ Standalone Hungarian-first AI assistant for Android and Windows 11. The native a
 
 ## Preview release 0.4.2
 
+See [RELEASE_NOTES_0.4.2.md](RELEASE_NOTES_0.4.2.md) for the version summary and known limitations.
+
 This is a feature-complete **development preview**, not a certified public release. The repository builds separate native packages:
 
 - **Android:** Kotlin + Jetpack Compose, JNI bridge to llama.cpp, local GGUF inference, Hungarian voice conversation, optional Hello Chase foreground wake listener, programming tools, and optional neural-cloud avatar.
