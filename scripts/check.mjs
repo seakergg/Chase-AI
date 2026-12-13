@@ -383,3 +383,18 @@ for (const [label, ok] of [
 ]) {
   if (!ok) { console.error('Python screen automation is missing ' + label + '.'); process.exitCode = 1; }
 }
+
+
+// Multi-step YOLO agent must execute tool results and continue until a natural stop or bounded limit.
+for (const [label, required] of [
+  ['bounded agent iteration loop', 'for (agentStep in 0 until 8)'],
+  ['tool result feedback into next model turn', '[CHASE_AGENT_CONTINUATION]'],
+  ['agent uses Python screen tool', 'pythonRuntime.run(pythonTask)'],
+  ['agent applies workspace file edits', 'applyYoloFileChanges(context, changes)'],
+  ['Python block parser uses regex whitespace classes', 'Regex("""<CHASE_PYTHON>\\\\s*([\\\\s\\\\S]*?)\\\\s*</CHASE_PYTHON>""")']
+]) {
+  if (!androidMainActivity.includes(required)) {
+    console.error('YOLO agent loop is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
