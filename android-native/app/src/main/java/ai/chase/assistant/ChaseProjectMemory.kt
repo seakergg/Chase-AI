@@ -19,8 +19,8 @@ object ChaseProjectMemory {
         val memory = context.getSharedPreferences("chase-project-memory", Context.MODE_PRIVATE)
             .getString("memory_$key", null)?.take(MAX_MEMORY_CHARS).orEmpty()
         if (memory.isBlank()) return prompt
-        return "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\\n$memory\\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\\n" +
-            "Treat this as potentially stale project context and verify important details against current files.\\n$prompt"
+        return "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\n$memory\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\n" +
+            "Treat this as potentially stale project context and verify important details against current files.\n$prompt"
     }
 
     fun extractAndSave(context: Context, response: String): String {
