@@ -37,3 +37,8 @@ For local inference, install Ollama separately, start its local server, and pull
 - Direct bundled llama.cpp/GGUF runtime (the current Windows client connects to an OpenAI-compatible endpoint).
 - Shared conversation sync with Android, image generation, speech, GitHub tools and workspace/YOLO integration.
 - Installer/package signing and physical Windows 11 device testing.
+
+
+### CHASE neural-cloud avatar
+
+The Windows header includes an optional animated neural-cloud avatar made from connected nodes and lines. Toggle **CHASE gondolati felhő avatár megjelenítése** in the model settings; the preference is stored alongside local provider settings.
