@@ -8,7 +8,8 @@ namespace Chase.Windows.Services;
 public sealed class ProviderSettings
 {
     public string Endpoint { get; set; } = "http://localhost:11434/v1";
-    public string Model { get; set; } = "qwen2.5:3b";
+    public string Model { get; set; } = "qwen3:8b";
+    public string EngineStrength { get; set; } = "strong";
     public string ApiKey { get; set; } = string.Empty;
 }
 
@@ -16,6 +17,7 @@ internal sealed class PersistedProviderSettings
 {
     public string Endpoint { get; set; } = "http://localhost:11434/v1";
     public string Model { get; set; } = "qwen2.5:3b";
+    public string EngineStrength { get; set; } = "strong";
     public string ProtectedApiKey { get; set; } = string.Empty;
 }
 
@@ -34,7 +36,7 @@ public static class ProviderSettingsStore
             var key = string.IsNullOrWhiteSpace(saved.ProtectedApiKey)
                 ? string.Empty
                 : Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(saved.ProtectedApiKey), null, DataProtectionScope.CurrentUser));
-            return new ProviderSettings { Endpoint = saved.Endpoint, Model = saved.Model, ApiKey = key };
+            return new ProviderSettings { Endpoint = saved.Endpoint, Model = saved.Model, EngineStrength = saved.EngineStrength, ApiKey = key };
         }
         catch
         {
@@ -47,6 +49,8 @@ public static class ProviderSettingsStore
         var endpoint = ValidateEndpoint(settings.Endpoint);
         if (string.IsNullOrWhiteSpace(settings.Model) || settings.Model.Trim().Length > 160)
             throw new ArgumentException("Adj meg egy érvényes, legfeljebb 160 karakteres modellnevet.");
+        if (settings.EngineStrength is not ("balanced" or "strong" or "maximum"))
+            throw new ArgumentException("Válassz érvényes motorteljesítmény-profilt.");
         var encrypted = string.IsNullOrEmpty(settings.ApiKey)
             ? string.Empty
             : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(settings.ApiKey), null, DataProtectionScope.CurrentUser));
@@ -54,6 +58,7 @@ public static class ProviderSettingsStore
         {
             Endpoint = endpoint.AbsoluteUri.TrimEnd('/'),
             Model = settings.Model.Trim(),
+            EngineStrength = settings.EngineStrength,
             ProtectedApiKey = encrypted
         };
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
