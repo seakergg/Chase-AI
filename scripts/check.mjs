@@ -435,6 +435,20 @@ for (const [label, ok] of [
   if (!ok) { console.error('Persistent workspace memory is missing ' + label + '.'); process.exitCode = 1; }
 }
 
+// Android project memory mirrors the Windows local-only workspace memory.
+const androidProjectMemory = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/ChaseProjectMemory.kt', 'utf8');
+for (const [label, ok] of [
+  ['SAF workspace-scoped memory key', androidProjectMemory.includes('chase-file-workspace') && androidProjectMemory.includes('SHA-256')],
+  ['local-only Android memory storage', androidProjectMemory.includes('"chase-project-memory"')],
+  ['bounded Android memory', androidProjectMemory.includes('MAX_MEMORY_CHARS = 6000')],
+  ['reject credential-like Android memory', androidProjectMemory.includes('sensitiveContent.containsMatchIn(proposed)')],
+  ['Android memory injected into agent prompt', androidMainActivity.includes('ChaseProjectMemory.addToPrompt')],
+  ['Android memory extracted from agent response', androidMainActivity.includes('ChaseProjectMemory.extractAndSave')],
+  ['doubled Android continuation threshold', androidMainActivity.includes('toolTurns >= 48') && androidMainActivity.includes('48 lépéses futási korlát')]
+]) {
+  if (!ok) { console.error('Android project memory is missing ' + label + '.'); process.exitCode = 1; }
+}
+
 // Default CHASE personality must be applied to both native clients.
 const androidPersona = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/ChasePersona.kt', 'utf8');
 const windowsPersona = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
