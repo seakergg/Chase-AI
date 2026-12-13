@@ -35,7 +35,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         DeleteChatCommand = new RelayCommand(DeleteCurrentChat, () => !IsBusy && CurrentConversation is not null);
         RenameChatCommand = new RelayCommand(RenameCurrentChat, () => !IsBusy && CurrentConversation is not null && !string.IsNullOrWhiteSpace(RenameTitle));
         SelectWorkspaceCommand = new RelayCommand(SelectWorkspace, () => !IsBusy);
-        ContinueAgentCommand = new RelayCommand(ContinueAgent, () => !IsBusy && AgentContinuationAvailable);
+        ContinueAgentCommand = new RelayCommand(ContinueAgent, () => !IsBusy && AgentContinuationAvailable && WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath));
         FilteredConversations = CollectionViewSource.GetDefaultView(Conversations);
         FilteredConversations.Filter = FilterConversation;
         foreach (var conversation in ChatHistoryStore.Load()) Conversations.Add(conversation);
@@ -56,12 +56,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string WorkspacePath
     {
         get => _workspacePath;
-        private set { _workspacePath = value; _workspaceAgent.WorkspacePath = value; OnPropertyChanged(); }
+        private set { _workspacePath = value; _workspaceAgent.WorkspacePath = value; OnPropertyChanged(); (ContinueAgentCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
     }
     public bool WorkspaceAgentEnabled
     {
         get => _workspaceAgentEnabled;
-        set { if (_workspaceAgentEnabled == value) return; _workspaceAgentEnabled = value; OnPropertyChanged(); }
+        set { if (_workspaceAgentEnabled == value) return; _workspaceAgentEnabled = value; OnPropertyChanged(); (ContinueAgentCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
     }
     public bool AgentContinuationAvailable
     {
@@ -222,7 +222,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 AgentContinuationAvailable = true;
                 response = $"A CHASE elérte a {maxAgentSteps} eszközlépéses Autopilot-keretet. A Folytatás gombbal ugyanennek a feladatnak a munkáját tovább tudja vinni.";
             }
-            if (completedNaturally && conversation.AgentContinuationPending)
+            if (WorkspaceAgentEnabled && completedNaturally && conversation.AgentContinuationPending)
             {
                 conversation.AgentContinuationPending = false;
                 AgentContinuationAvailable = false;
