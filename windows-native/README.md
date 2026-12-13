@@ -26,17 +26,22 @@ Native Windows desktop client built with .NET 8 WPF. The current UI uses a dark 
 - Hardware-aware model recommendation in Modellbeállítások: reads installed Windows physical RAM, currently available RAM, logical CPU count and OS architecture; suggests a conservative Ollama model and engine profile, which the user can apply without overwriting settings until Save.
 - Hardware model sizing is an estimate, not a benchmark: dedicated GPU/VRAM and quantization are not reliably detected, and the recommended model may need to be pulled separately in Ollama.
 
-## Build and run
+## Build, run and portable package
 Install the .NET 8 SDK on Windows, then run:
 - `dotnet build windows-native/Chase.Windows.csproj --configuration Release`
 - `dotnet run --project windows-native/Chase.Windows.csproj`
+- `dotnet publish windows-native/Chase.Windows.csproj --configuration Release --runtime win-x64 --self-contained true`
+
+The GitHub Actions workflow publishes a self-contained `chase-windows-x64-portable` artifact. Extract the artifact and launch `CHASE.Windows.exe`; .NET does not need to be installed separately. This is a portable preview folder, not an installer or signed MSIX package.
 
 For local inference, install Ollama separately, start its local server, and pull a model compatible with your device. No cloud API key is required for a local Ollama endpoint.
 
 ## Still in development
 - Direct bundled llama.cpp/GGUF runtime (the current Windows client connects to an OpenAI-compatible endpoint).
 - Shared conversation sync with Android, image generation, speech and GitHub tools.
-- Installer/package signing and physical Windows 11 device testing.
+- MSIX packaging, code signing, Microsoft Store submission and physical Windows 11 device testing.
+
+The Windows preview version is 0.4.2. The portable x64 artifact is intended for local evaluation; SmartScreen and publisher-trust prompts may appear because it is not code-signed.
 
 
 ### CHASE neural-cloud avatar
