@@ -40,6 +40,6 @@ object ChaseProjectMemory {
             .getString("tree_uri", null) ?: return null
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(uri.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }
+        return digest.joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 }
