@@ -382,7 +382,7 @@ private class ModelLibrary(context: Context) {
                     output.fd.sync()
                 }
             }
-            val magic = temporary.inputStream().use { it.readNBytes(4) }
+            val magic = temporary.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
             if (!magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))) throw IllegalStateException("A letöltött fájl nem érvényes GGUF modell.")
             if (total > 0 && temporary.length() != total) throw IllegalStateException("A modell letöltése hiányos.")
             if (target.exists() && !target.delete()) throw IllegalStateException("A régi modell nem cserélhető.")
