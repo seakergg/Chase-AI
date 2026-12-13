@@ -5,7 +5,7 @@ Native Windows desktop client built with .NET 8 WPF. The current UI uses a dark 
 ## Current functionality
 - Native Windows 11 chat shell.
 - OpenAI-compatible chat-completions runtime for Ollama, LM Studio and compatible hosted providers.
-- Default local Ollama endpoint: `http://localhost:11434/v1`, recommended Windows model `qwen3:8b` (the model must be installed separately in Ollama).
+- Default local Ollama endpoint: `http://localhost:11434/v1`, model `qwen3:8b`. At startup, CHASE checks Ollama's local model list and automatically pulls the configured model if it is missing. Settings also provides a manual **Modell letöltése / ellenőrzése Ollamával** action. Ollama itself must already be installed and running; CHASE does not silently install third-party runtimes.
 - Configure the endpoint, model and optional API key through **Modellbeállítások**.
 - API keys are encrypted with Windows DPAPI for the current Windows user and are not written in plaintext to the settings file.
 - Plain HTTP is accepted only for loopback/local Ollama endpoints; remote endpoints must use HTTPS.
@@ -24,7 +24,7 @@ Native Windows desktop client built with .NET 8 WPF. The current UI uses a dark 
 ## Hardware-aware model recommendation
 
 - Hardware-aware model recommendation in Modellbeállítások: reads installed Windows physical RAM, currently available RAM, logical CPU count and OS architecture; suggests a conservative Ollama model and engine profile, which the user can apply without overwriting settings until Save.
-- Hardware model sizing is an estimate, not a benchmark: dedicated GPU/VRAM and quantization are not reliably detected, and the recommended model may need to be pulled separately in Ollama.
+- Hardware model sizing is an estimate, not a benchmark: dedicated GPU/VRAM and quantization are not reliably detected, and the recommended model is pulled automatically on startup when Ollama is running locally.
 
 ## Build, run and portable package
 Install the .NET 8 SDK on Windows, then run:
@@ -34,7 +34,7 @@ Install the .NET 8 SDK on Windows, then run:
 
 The GitHub Actions workflow publishes a self-contained single-file `CHASE.Windows.exe` and a Hungarian-language installer named **`seakr-setup.exe`**. The installer bundles the application and its .NET runtime, installs per-user under `%LOCALAPPDATA%\\Programs\\SeakR\\CHASE AI`, creates a Start menu shortcut, offers an optional desktop shortcut, and registers an uninstaller. It does not require administrator rights or a separate .NET installation. The setup is still unsigned and is not an MSIX or Microsoft Store package.
 
-For local inference, install Ollama separately, start its local server, and pull a model compatible with your device. No cloud API key is required for a local Ollama endpoint.
+For local inference, install Ollama once and start its local server. CHASE automatically downloads the configured model if missing. No cloud API key is required for a local Ollama endpoint.
 
 ## Still in development
 - Direct bundled llama.cpp/GGUF runtime (the current Windows client connects to an OpenAI-compatible endpoint).
