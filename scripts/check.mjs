@@ -444,3 +444,21 @@ for (const [label, ok] of [
 ]) {
   if (!ok) { console.error('CHASE visual overhaul is missing ' + label + '.'); process.exitCode = 1; }
 }
+
+
+// Windows can use a stronger model and larger inference budgets than Android.
+const windowsProviderSettings = fs.readFileSync('windows-native/Services/ProviderSettingsStore.cs', 'utf8');
+const windowsInference = fs.readFileSync('windows-native/Services/OpenAiCompatibleRuntime.cs', 'utf8');
+const windowsSettingsUi = fs.readFileSync('windows-native/SettingsWindow.xaml', 'utf8');
+const windowsSettingsCode = fs.readFileSync('windows-native/SettingsWindow.xaml.cs', 'utf8');
+for (const [label, ok] of [
+  ['stronger Windows model default', windowsProviderSettings.includes('qwen3:8b')],
+  ['persisted engine strength setting', windowsProviderSettings.includes('EngineStrength')],
+  ['three selectable Windows engine profiles', windowsSettingsUi.includes('balanced') && windowsSettingsUi.includes('strong') && windowsSettingsUi.includes('maximum')],
+  ['settings profile is saved', windowsSettingsCode.includes('EngineStrength = EngineStrengthBox.SelectedItem')],
+  ['larger context for maximum profile', windowsInference.includes('ContextMessages = 48') && windowsInference.includes('MaxCharsPerMessage = 28000')],
+  ['increased output token budget for maximum profile', windowsInference.includes('MaxOutputTokens = 8192') && windowsInference.includes('max_tokens = profile.MaxOutputTokens')],
+  ['profile adjusts generation temperature', windowsInference.includes('temperature = profile.Temperature')]
+]) {
+  if (!ok) { console.error('Windows inference strength is missing ' + label + '.'); process.exitCode = 1; }
+}
