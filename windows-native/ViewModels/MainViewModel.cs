@@ -95,7 +95,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             (DeleteChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             RenameTitle = value?.Title ?? string.Empty;
             (RenameChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
-            if (value is not null) Status = value.Title;
+            AgentContinuationAvailable = value?.AgentContinuationPending == true;
+            if (value is not null) Status = value.AgentContinuationPending ? "Félbehagyott Autopilot feladat · folytatásra vár" : value.Title;
         }
     }
     public string Prompt
@@ -156,6 +157,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var conversation = CurrentConversation;
         Prompt = string.Empty;
         conversation.Messages.Add(new ChatMessage("user", text, DateTimeOffset.Now));
+        if (WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath))
+        {
+            conversation.AgentTask = text;
+            conversation.AgentContinuationPending = true;
+        }
         if (conversation.Title is "Új beszélgetés" or "Üdvözöl a CHASE")
             conversation.Title = text.Length > 36 ? text[..36] + "…" : text;
         OnPropertyChanged(nameof(Conversations));
@@ -216,18 +222,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 AgentContinuationAvailable = true;
                 response = $"A CHASE elérte a {maxAgentSteps} eszközlépéses Autopilot-keretet. A Folytatás gombbal ugyanennek a feladatnak a munkáját tovább tudja vinni.";
             }
+            if (completedNaturally && conversation.AgentContinuationPending)
+            {
+                conversation.AgentContinuationPending = false;
+                AgentContinuationAvailable = false;
+            }
+            else if (conversation.AgentContinuationPending)
+            {
+                AgentContinuationAvailable = true;
+            }
             conversation.Messages.Add(new ChatMessage("assistant", response, DateTimeOffset.Now));
             Status = toolTurns > 0 ? $"Fejlesztési munkamenet: {toolTurns} eszközlépés. " + (completedNaturally ? "A CHASE befejezte." : "Folytatás szükséges.") : "Válasz elkészült";
         }
         catch (OperationCanceledException)
         {
             conversation.Messages.Add(new ChatMessage("assistant", "A válaszgenerálás megszakítva.", DateTimeOffset.Now));
-            Status = "Generálás megszakítva";
+            AgentContinuationAvailable = conversation.AgentContinuationPending;
+            Status = conversation.AgentContinuationPending ? "Autopilot megállítva · a feladat folytatható" : "Generálás megszakítva";
         }
         catch (Exception error)
         {
             conversation.Messages.Add(new ChatMessage("assistant", "A kérés nem teljesült: " + error.Message, DateTimeOffset.Now));
-            Status = "Hiba történt";
+            AgentContinuationAvailable = conversation.AgentContinuationPending;
+            Status = conversation.AgentContinuationPending ? "Autopilot hiba · a feladat folytatható" : "Hiba történt";
         }
         finally
         {
@@ -251,7 +268,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (IsBusy || !AgentContinuationAvailable) return;
         AgentContinuationAvailable = false;
-        Prompt = "Folytasd az előző fejlesztési feladatot az eddigi eszközeredmények alapján. Ellenőrizd, mi maradt hátra, és dolgozz tovább a befejezésig.";
+        var task = CurrentConversation?.AgentTask;
+        Prompt = string.IsNullOrWhiteSpace(task)
+            ? "Folytasd az előző fejlesztési feladatot az eddigi eszközeredmények alapján. Ellenőrizd, mi maradt hátra, és dolgozz tovább a befejezésig."
+            : "Folytasd a félbehagyott Autopilot feladatot. Eredeti feladat: " + task + ". Olvasd át az előzményeket és az eszközeredményeket, majd folytasd a befejezésig.";
         _ = SendAsync();
     }
 
