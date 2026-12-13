@@ -65,7 +65,7 @@ public sealed class WorkspaceAgentService
             entries.Add($"{kind} {Path.GetRelativePath(Path.GetFullPath(WorkspacePath), entry).Replace('\\', '/')}");
             if (entries.Count == 100) break;
         }
-        return $"Mappatartalom ({(string.IsNullOrEmpty(relative) ? "." : relative}):\n" +
+        return $"Mappatartalom ({(string.IsNullOrEmpty(relative) ? "." : relative)}):\n" +
             (entries.Count == 0 ? "(üres vagy csak kizárt elemeket tartalmaz)" : string.Join("\n", entries)) +
             (entries.Count == 100 ? "\n… a lista 100 elemnél csonkolva." : string.Empty);
     }
@@ -170,7 +170,9 @@ public sealed class WorkspaceAgentService
         }
         ValidateRelativePath(relative);
         var target = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
-        if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        var relativeToRoot = Path.GetRelativePath(root, target);
+        if (Path.IsPathRooted(relativeToRoot) || relativeToRoot == ".." ||
+            relativeToRoot.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             throw new InvalidOperationException("Az útvonal kilépne a kiválasztott munkamappából.");
         RejectPathAncestors(target);
         return target;
