@@ -516,6 +516,7 @@ for (const [label, ok] of [
   ['Python test allowlist', autopilotService.includes('SequenceEqual(new[] { "-m", "pytest" })')],
   ['Rust and Go test/build allowlist', autopilotService.includes('name.Equals("cargo"') && autopilotService.includes('name.Equals("go"')],
   ['Java and Android Gradle/Maven verification allowlist', autopilotService.includes('name.Equals("gradle"') && autopilotService.includes('name.Equals("mvn"') && autopilotPersona.includes('args="assembleDebug"') && autopilotPersona.includes('args="verify"')],
+  ['Node lint/typecheck scripts allowlist', autopilotService.includes('new[] { "run", "lint" }') && autopilotService.includes('new[] { "run", "typecheck" }') && autopilotPersona.includes('args="run lint"') && autopilotPersona.includes('args="run typecheck"')],
 ]) {
   if (!ok) { console.error('Windows Autopilot is missing ' + label + '.'); process.exitCode = 1; }
 }
