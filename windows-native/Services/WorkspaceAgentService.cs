@@ -353,7 +353,9 @@ public sealed class WorkspaceAgentService
             return args.SequenceEqual(new[] { "analyze" }) || args.SequenceEqual(new[] { "test" }) ||
                 args.SequenceEqual(new[] { "build", "apk" }) || args.SequenceEqual(new[] { "pub", "get" });
         if (name.Equals("npm", StringComparison.OrdinalIgnoreCase))
-            return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "run", "build" });
+            return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "run", "build" }) ||
+                args.SequenceEqual(new[] { "install", "--no-audit", "--no-fund" }) ||
+                args.SequenceEqual(new[] { "ci", "--no-audit", "--no-fund" });
         if (name.Equals("python", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "-m", "pytest" }) || args.SequenceEqual(new[] { "-m", "unittest", "discover" });
         if (name.Equals("cargo", StringComparison.OrdinalIgnoreCase))
