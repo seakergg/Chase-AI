@@ -444,7 +444,9 @@ for (const [label, ok] of [
   ['reject credential-like Android memory', androidProjectMemory.includes('sensitiveContent.containsMatchIn(proposed)')],
   ['Android memory injected into agent prompt', androidMainActivity.includes('ChaseProjectMemory.addToPrompt')],
   ['Android memory extracted from agent response', androidMainActivity.includes('ChaseProjectMemory.extractAndSave')],
-  ['doubled Android continuation threshold', androidMainActivity.includes('toolTurns >= 48') && androidMainActivity.includes('48 lépéses futási korlát')]
+  ['doubled Android continuation threshold', androidMainActivity.includes('toolTurns >= 48') && androidMainActivity.includes('48 lépéses futási korlát')],
+  ['Android planner and implementer role', androidMainActivity.includes('[CHASE_AGENT_ROLE:PLANNER_AND_IMPLEMENTER]')],
+  ['Android independent reviewer pass', androidMainActivity.includes('reviewPassStarted') && androidMainActivity.includes('[CHASE_AGENT_ROLE:INDEPENDENT_REVIEWER]')]
 ]) {
   if (!ok) { console.error('Android project memory is missing ' + label + '.'); process.exitCode = 1; }
 }
