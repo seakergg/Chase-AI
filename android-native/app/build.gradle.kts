@@ -4,6 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.chaquo.python")
 }
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+    }
+}
+
 android {
     namespace = "ai.chase.assistant"
     compileSdk = 35
@@ -15,7 +21,6 @@ android {
         versionCode = 3
         versionName = "0.4.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
-        python { version = "3.11" }
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++17", "-O3")
