@@ -787,6 +787,7 @@ $screenAutomationInstruction
                     modelDownloadProgress = percent
                     status = "AI-modell letöltése: $percent%"
                 }
+                modelDownloadProgress = -1
                 status = "A modell letöltése kész. Betöltés…"
             } catch (error: Exception) {
                 modelDownloadProgress = -1
@@ -917,6 +918,7 @@ $screenAutomationInstruction
                                             modelDownloadProgress = percent
                                             status = "AI-modell letöltése: $percent%"
                                         }
+                                        modelDownloadProgress = -1
                                         status = "A modell letöltése kész. Betöltés…"
                                     } catch (error: Exception) {
                                         modelDownloadProgress = -1
