@@ -6,7 +6,7 @@ namespace Chase.Windows.Services;
 
 public static class ChatHistoryStore
 {
-    private sealed record SavedConversation(string Id, string Title, DateTimeOffset CreatedAt, List<ChatMessage> Messages);
+    private sealed record SavedConversation(string Id, string Title, DateTimeOffset CreatedAt, List<ChatMessage> Messages, string? AgentTask = null, bool AgentContinuationPending = false);
     private static readonly string HistoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CHASE", "chat-history.json");
     private const int MaxConversations = 100;
@@ -33,7 +33,7 @@ public static class ChatHistoryStore
                 .Where(item => item is not null && item.Messages is not null)
                 .Select(item => new ChatConversation(item.Title, item.CreatedAt,
                     item.Messages.Where(message => message is not null && message.Role is "system" or "user" or "assistant")
-                        .TakeLast(MaxMessagesPerConversation), item.Id))
+                        .TakeLast(MaxMessagesPerConversation), item.Id, item.AgentTask, item.AgentContinuationPending))
                 .ToArray();
         }
         catch
@@ -48,7 +48,9 @@ public static class ChatHistoryStore
             new SavedConversation(conversation.Id, conversation.Title, conversation.CreatedAt,
                 conversation.Messages.TakeLast(MaxMessagesPerConversation)
                     .Select(message => message with { Content = message.Content.Length > 40000 ? message.Content[^40000..] : message.Content })
-                    .ToList())).ToArray();
+                    .ToList(),
+                conversation.AgentTask.Length > 12000 ? conversation.AgentTask[..12000] : conversation.AgentTask,
+                conversation.AgentContinuationPending)).ToArray();
         var directory = Path.GetDirectoryName(HistoryPath)!;
         Directory.CreateDirectory(directory);
         var temporary = HistoryPath + ".tmp";
