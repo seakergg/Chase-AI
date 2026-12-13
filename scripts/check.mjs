@@ -370,7 +370,7 @@ const pythonDsl = fs.readFileSync('android-native/app/src/main/python/chase_runt
 const accessibility = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/AutomationAccessibilityService.kt', 'utf8');
 const pythonBuild = fs.readFileSync('android-native/app/build.gradle.kts', 'utf8');
 for (const [label, ok] of [
-  ['Chaquopy runtime dependency', pythonBuild.includes('com.chaquo.python') && pythonBuild.includes('version = "3.11"')],
+  ['Chaquopy Kotlin DSL configuration', pythonBuild.includes('com.chaquo.python') && pythonBuild.includes('chaquopy {') && pythonBuild.includes('version = "3.11"') && !pythonBuild.includes('python { version = "3.11"')],
   ['Python runtime bridge', pythonRuntime.includes('Python.start(AndroidPlatform(appContext))')],
   ['bounded Python source size', pythonRuntime.includes('source.length <= 12000')],
   ['restricted Python AST', pythonDsl.includes('if type(node) not in ALLOWED')],
@@ -387,13 +387,15 @@ for (const [label, ok] of [
 
 // Multi-step YOLO agent must execute tool results and continue until a natural stop or bounded limit.
 for (const [label, required] of [
-  ['bounded agent iteration loop', 'for (agentStep in 0 until 8)'],
+  ['bounded agent iteration loop', 'for (agentStep in 0 until 24)'],
+  ['agent continuation button', androidMainActivity.includes('agentContinuationAvailable') && androidMainActivity.includes('Text("Folytatás")')],
   ['tool result feedback into next model turn', '[CHASE_AGENT_CONTINUATION]'],
   ['agent uses Python screen tool', 'pythonRuntime.run(pythonTask)'],
   ['agent applies workspace file edits', 'applyYoloFileChanges(context, changes)'],
   ['Python task block delimiters', androidMainActivity.includes('<CHASE_PYTHON>') && androidMainActivity.includes('</CHASE_PYTHON>') && androidMainActivity.includes('parseYoloPythonBlock')]
 ]) {
-  if (!androidMainActivity.includes(required)) {
+  const ok = typeof required === 'string' ? androidMainActivity.includes(required) : required;
+  if (!ok) {
     console.error('YOLO agent loop is missing ' + label + '.');
     process.exitCode = 1;
   }
