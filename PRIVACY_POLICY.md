@@ -31,7 +31,7 @@ A funkcióktól függően címzett lehet a GitHub (repository- és fiókművelet
 Az alkalmazandó jog alapján kérheted a hozzáférést, helyesbítést, törlést, korlátozást, tiltakozhatsz, és kérheted az adathordozhatóságot, ha annak feltételei fennállnak. Hozzájárulás esetén azt bármikor visszavonhatod, a korábbi adatkezelés jogszerűségének érintése nélkül. Kérelmedet a fenti e-mail-címre küldd. A helyi adatokat az alkalmazásban vagy az Android beállításaiban, a külső szolgáltatóknál tárolt adatokat az adott szolgáltatónál is kezelni kell. A kérelmekre a GDPR határidői szerint válaszolunk.
 
 ### 6. Panasz
-Magyarország felügyeleti hatósága a Nemzeti Adatvédelmi és Információszabadság Hatóság (NAIH). Cím: 1055 Budapest, Falk Miksa utca 9–11. Web: https://naih.hu/ . E-mail: ugyfelszolgalat@naih.hu. Panaszt tehetsz a szokásos tartózkodási helyed vagy a feltételezett jogsértés helye szerinti felügyeleti hatóságnál is.
+Magyarország felügyeleti hatósága a Nemzeti Adatvédelmi és Információszabadság Hatóság (NAIH). Székhely: 1055 Budapest, Falk Miksa utca 9–11. Postacím: 1363 Budapest, Pf.: 9. Telefon: +36 (1) 391 1400. Web: https://naih.hu/ . E-mail: ugyfelszolgalat@naih.hu (e-mailben hatósági eljárás nem kezdeményezhető; hivatalos ügyindításhoz a NAIH online ügyintézési felületét használd). Panaszt tehetsz a szokásos tartózkodási helyed vagy a feltételezett jogsértés helye szerinti felügyeleti hatóságnál is.
 
 ### 7. Kiskorúak
 A CHASE nem kifejezetten gyermekeknek készült. Kiskorú felhasználó tartsa be a rá és az egyes külső szolgáltatókra vonatkozó korhatár- és szülői hozzájárulási szabályokat. Ne küldj be más személyről érzékeny adatot megfelelő jogosultság nélkül.
@@ -67,7 +67,7 @@ Depending on features used, recipients may include GitHub for repository/account
 Under applicable law, you may request access, rectification, erasure, restriction, object to processing, and request data portability where the conditions apply. You may withdraw consent at any time without affecting prior lawful processing. Send requests to the email above. Local data must be managed in the app or Android settings; data held by external providers must also be managed with those providers. Requests are handled within GDPR time limits.
 
 ### 6. Complaints
-Hungary’s supervisory authority is the National Authority for Data Protection and Freedom of Information (NAIH). Address: 1055 Budapest, Falk Miksa utca 9–11, Hungary. Website: https://naih.hu/ . Email: ugyfelszolgalat@naih.hu. You may also complain to the supervisory authority in your habitual residence or where the alleged infringement occurred.
+Hungary’s supervisory authority is the National Authority for Data Protection and Freedom of Information (NAIH). Registered office: 1055 Budapest, Falk Miksa utca 9–11, Hungary. Postal address: 1363 Budapest, P.O. Box 9. Phone: +36 (1) 391 1400. Website: https://naih.hu/ . Email: ugyfelszolgalat@naih.hu (formal proceedings cannot be initiated by email; use NAIH’s official online procedure for formal submissions). You may also complain to the supervisory authority in your habitual residence or where the alleged infringement occurred.
 
 ### 7. Minors
 CHASE is not specifically designed for children. Minors must follow age limits and parental-consent rules applicable to them and to each external provider. Do not submit another person’s sensitive information unless authorized.
