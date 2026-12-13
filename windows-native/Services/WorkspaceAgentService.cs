@@ -312,7 +312,8 @@ public sealed class WorkspaceAgentService
     {
         if (name.Equals("dotnet", StringComparison.OrdinalIgnoreCase))
         {
-            if (args.Length < 1 || args[0] is not ("build" or "test")) return false;
+            if (args.Length < 1 || args[0] is not ("build" or "test" or "restore")) return false;
+            if (args.Length == 1) return args[0] == "restore";
             var projectSeen = false;
             var configurationSeen = false;
             for (var index = 1; index < args.Length; index++)
@@ -339,6 +340,12 @@ public sealed class WorkspaceAgentService
                 args.SequenceEqual(new[] { "build", "apk" }) || args.SequenceEqual(new[] { "pub", "get" });
         if (name.Equals("npm", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "run", "build" });
+        if (name.Equals("python", StringComparison.OrdinalIgnoreCase))
+            return args.SequenceEqual(new[] { "-m", "pytest" }) || args.SequenceEqual(new[] { "-m", "unittest", "discover" });
+        if (name.Equals("cargo", StringComparison.OrdinalIgnoreCase))
+            return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "build" });
+        if (name.Equals("go", StringComparison.OrdinalIgnoreCase))
+            return args.SequenceEqual(new[] { "test", "./..." }) || args.SequenceEqual(new[] { "build", "./..." });
         if (name.Equals("git", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "status", "--short" });
         return false;
