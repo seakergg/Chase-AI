@@ -374,7 +374,7 @@ for (const [label, ok] of [
   ['Python runtime bridge', pythonRuntime.includes('Python.start(AndroidPlatform(appContext))')],
   ['bounded Python source size', pythonRuntime.includes('source.length <= 12000')],
   ['restricted Python AST', pythonDsl.includes('if type(node) not in ALLOWED')],
-  ['bounded automation actions', pythonDsl.includes('20 műveletes korlát')],
+  ['bounded automation actions', pythonDsl.includes('20 képernyőműveletes korlát') && pythonDsl.includes('def require_step():') && pythonDsl.includes('if not armed[0]')],
   ['no password node reads', accessibility.includes('if (node.isPassword) return')],
   ['no password field typing', accessibility.includes('focus.isPassword || !focus.isEditable') || accessibility.includes('isSensitive(focus)')],
   ['accessibility service declared', androidManifest.includes('.AutomationAccessibilityService')],
@@ -391,7 +391,7 @@ for (const [label, required] of [
   ['tool result feedback into next model turn', '[CHASE_AGENT_CONTINUATION]'],
   ['agent uses Python screen tool', 'pythonRuntime.run(pythonTask)'],
   ['agent applies workspace file edits', 'applyYoloFileChanges(context, changes)'],
-  ['Python block parser uses regex whitespace classes', 'Regex("""<CHASE_PYTHON>\\\\s*([\\\\s\\\\S]*?)\\\\s*</CHASE_PYTHON>""")']
+  ['Python block parser uses regex whitespace classes', 'Regex("""<CHASE_PYTHON>\\s*([\\s\\S]*?)\\s*</CHASE_PYTHON>""")']
 ]) {
   if (!androidMainActivity.includes(required)) {
     console.error('YOLO agent loop is missing ' + label + '.');
