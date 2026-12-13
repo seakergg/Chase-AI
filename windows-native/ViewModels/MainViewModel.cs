@@ -185,6 +185,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var completedNaturally = false;
             var toolTurns = 0;
             string response = string.Empty;
+            // Windows desktop Autopilot gets a longer bounded run than the Android client.
             const int maxAgentSteps = 32;
             for (var step = 0; step < maxAgentSteps; step++)
             {
