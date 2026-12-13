@@ -423,7 +423,7 @@ for (const [label, ok] of [
   ['explicit workspace folder selection', windowsAgentVm.includes('OpenFolderDialog') && windowsAgentUi.includes('SelectWorkspaceCommand')],
   ['complete file replacement parser', windowsAgent.includes('<CHASE_FILE') && windowsAgent.includes('</CHASE_FILE>')],
   ['bounded file write count and size', windowsAgent.includes('MaxFilesPerTurn = 5') && windowsAgent.includes('MaxFileBytes = 256 * 1024')],
-  ['workspace backups', windowsAgent.includes('.chase-backups') && windowsAgent.includes('File.Copy(change.Path, backup, true)')],
+  ['workspace backups', windowsAgent.includes('.chase-backups') && windowsAgent.includes('File.WriteAllBytes(backup, change.Original)')],
   ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
   ['no arbitrary shell and fixed Windows script launchers', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && windowsAgent.includes('launcher + " " + string.Join(" ", args)') && windowsAgent.includes('name is "npm" or "flutter"') && !windowsAgent.includes('powershell')],
   ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(4)') && windowsAgent.includes('combined.Length > 12000')],
