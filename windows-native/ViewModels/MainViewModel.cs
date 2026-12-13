@@ -179,10 +179,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             AgentContinuationAvailable = false;
             var nextPrompt = WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)
-                ? "[CHASE_WORKSPACE]\\nA felhasználó által kiválasztott projektmappa: " + WorkspacePath +
+                ? "[CHASE_AGENT_ROLE:PLANNER_AND_IMPLEMENTER]\\nElőször térképezd fel a projektet, készíts rövid tervet, majd hajtsd végre és ellenőrizd a feladatot.\\n[CHASE_WORKSPACE]\\nA felhasználó által kiválasztott projektmappa: " + WorkspacePath +
                   "\\nA felhasználó kifejezetten engedélyezte a YOLO fejlesztői módot. A mappában dolgozhatsz a CHASE_FILE és az engedélyezett CHASE_COMMAND eszközökkel. A feladatot folytasd önállóan, amíg kész nem lesz vagy valódi akadályba ütközöl.\\nFelhasználói kérés: " + text
                 : text;
             var completedNaturally = false;
+            var reviewPassStarted = false;
             var toolTurns = 0;
             string response = string.Empty;
             // Windows desktop Autopilot gets a longer bounded run than the Android client.
@@ -218,6 +219,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 }
                 if (!toolResult.HasTools)
                 {
+                    if (WorkspaceAgentEnabled && !reviewPassStarted)
+                    {
+                        reviewPassStarted = true;
+                        nextPrompt = "[CHASE_AGENT_ROLE:INDEPENDENT_REVIEWER]\\nMost független reviewer szerepben ellenőrizd az előző megvalósítást. Vizsgáld át a módosított fájlokat, a diffet és a releváns build/teszt eredményeket. Ha hibát, hiányzó követelményt vagy nem ellenőrzött állítást találsz, javítsd az engedélyezett eszközökkel, majd futtasd újra a megfelelő ellenőrzést. Ha minden rendben, adj tömör végső összefoglalót. Ne ismételd meg a sikeres munkát. Eredeti kérés: " + text;
+                        continue;
+                    }
                     completedNaturally = true;
                     break;
                 }
@@ -225,7 +232,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 conversation.Messages.Add(new ChatMessage("assistant", response, DateTimeOffset.Now));
                 conversation.Messages.Add(new ChatMessage("assistant", "[CHASE_TOOL_RESULT]\\n" + toolResult.Output, DateTimeOffset.Now));
                 PersistHistory();
-                nextPrompt = "[CHASE_AGENT_CONTINUATION]\\nAz előző eszközlépés eredménye:\\n" + toolResult.Output +
+                nextPrompt = (reviewPassStarted ? "[CHASE_AGENT_ROLE:INDEPENDENT_REVIEWER]\\nFolytasd a független ellenőrzést és javítást.\\n" : "[CHASE_AGENT_ROLE:IMPLEMENTER]\\nFolytasd a megvalósítást.\\n") + "[CHASE_AGENT_CONTINUATION]\\nAz előző eszközlépés eredménye:\\n" + toolResult.Output +
                     "\\nFolytasd az eredeti feladatot. Értékeld az eredményt, szükség esetén javítsd a hibákat és futtasd újra az engedélyezett ellenőrzéseket. Sikertelen build vagy teszt esetén elemezd a pontos hibát, javítsd a forráskódot, majd futtasd újra a megfelelő ellenőrzést. Ha elkészültél, adj eszközhívás nélküli összefoglalót. Ne ismételd meg a sikeres lépéseket. Eredeti kérés: " + text;
             }
             if (!completedNaturally && toolTurns >= maxAgentSteps)
