@@ -15,6 +15,7 @@ public sealed class WorkspaceAgentService
     private const int MaxReadBytes = 64 * 1024;
     private const int MaxSearchFiles = 1000;
     private const int MaxSearchBytes = 2 * 1024 * 1024;
+    private const int MaxCommandOutputChars = 16000;
     private static readonly Regex FileBlock = new(@"<CHASE_FILE\s+path=""([^""]+)"">\r?\n([\s\S]*?)</CHASE_FILE>", RegexOptions.Compiled);
     private static readonly Regex CommandBlock = new(@"<CHASE_COMMAND\s+name=""([^""]+)""\s+args=""([^""]*)""\s*/>", RegexOptions.Compiled);
     private static readonly Regex ReadBlock = new(@"<CHASE_WORKSPACE_READ\s+path=""([^""]+)""\s*/>", RegexOptions.Compiled);
@@ -355,9 +356,9 @@ public sealed class WorkspaceAgentService
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(4));
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
-        var stderrTask = process.StandardError.ReadToEndAsync(timeout.Token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(8));
+        var stdoutTask = ReadTailAsync(process.StandardOutput, MaxCommandOutputChars / 2, timeout.Token);
+        var stderrTask = ReadTailAsync(process.StandardError, MaxCommandOutputChars / 2, timeout.Token);
         try { await process.WaitForExitAsync(timeout.Token); }
         catch (OperationCanceledException)
         {
@@ -367,8 +368,23 @@ public sealed class WorkspaceAgentService
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
         var combined = (stdout + "\n" + stderr).Trim();
-        if (combined.Length > 12000) combined = combined[^12000..];
+        if (combined.Length > MaxCommandOutputChars) combined = combined[^MaxCommandOutputChars..];
         return $"Parancs: {name} {string.Join(" ", args)}\nKilépési kód: {process.ExitCode}\n{combined}";
+    }
+
+    private static async Task<string> ReadTailAsync(StreamReader reader, int maxChars, CancellationToken cancellationToken)
+    {
+        var retained = new StringBuilder(maxChars);
+        var buffer = new char[2048];
+        while (true)
+        {
+            var count = await reader.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+            if (count == 0) break;
+            retained.Append(buffer, 0, count);
+            if (retained.Length > maxChars)
+                retained.Remove(0, retained.Length - maxChars);
+        }
+        return retained.ToString();
     }
 
     private static bool IsAllowed(string name, string[] args)
