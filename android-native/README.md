@@ -30,7 +30,7 @@ The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Andro
 
 
 ## Native skills
-- **Programozás:** selectable programming-specialist system instructions are passed into the local llama.cpp model for code writing, debugging, refactoring and project guidance. The skill supports selected project context, opt-in YOLO file editing, bounded Python screen automation and a multi-turn tool-result feedback loop. The Android runtime still cannot execute arbitrary project build commands.
+- **Programozás:** selectable programming-specialist system instructions are passed into the local llama.cpp model for code writing, debugging, refactoring and project guidance. The skill supports selected project context, opt-in YOLO file editing, bounded Python screen automation and a multi-turn tool-result feedback loop and sequential planner, implementer and independent-reviewer roles using the selected local model. The Android runtime still cannot execute arbitrary project build commands.
 - **Képgenerálás:** the Skills screen calls `POST /v1/images/generations` using `gpt-image-2.6-flare`, displays the returned PNG and lets the user export it through Android's document picker. An authorized OpenAI API key must be entered for the current screen session; it is not persisted. Image API usage may incur charges. Do not embed keys in source code or commit them.
 
 
@@ -70,7 +70,7 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 
 
 ### Multi-step YOLO agent loop
-- In Android Programming + YOLO mode, a single user task can now run through up to 48 model/tool turns without the user manually sending "continue" after each tool call.
+- In Android Programming + YOLO mode, a single user task can now run through up to 48 model/tool turns without the user manually sending "continue" after each tool call. The same configured local model is prompted in distinct planner, implementer and independent-reviewer roles; this is role separation, not three separate model processes.
 - On each turn the model may return bounded Python screen automation and/or complete workspace file replacements. CHASE executes the requested permitted tools, feeds their results back into the next model turn, and asks the model to decide the next step.
 - The loop ends when the model returns a response without another tool call or when the 48-turn safety limit is reached. If the limit is reached, a Folytatás button lets the user continue the same task. The doubled limit provides longer autonomous runs while still preventing an accidental infinite loop; it is not proof that the requested project is complete.
 - Each Python run is limited to 40 screen actions. Every tap, text entry or Back action must be preceded by `continue_task()`. Python has no general shell, filesystem or network access. The Android app cannot independently run arbitrary Gradle/npm build commands against a project folder; a desktop developer host is required for full build/test automation.
