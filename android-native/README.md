@@ -5,7 +5,7 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 ## Implemented
 - Native Android activity and Compose chat UI with a dark navy / cyan / violet visual theme and rounded glass-like panels.
 - A consistent default CHASE persona is injected into every local-model request: direct, natural Hungarian by default, context-aware, proactive, concise when appropriate and honest about tool/build results.
-- GGUF document picker, GGUF magic-header validation and copy into app-private storage.
+- First launch automatically downloads the Apache-2.0 Qwen2.5 1.5B Q4_K_M GGUF model (approximately 0.99 GB) from Hugging Face after legal acceptance, validates the GGUF header, and stores it in app-private storage. Download progress is shown and the user can retry from the Modell action. Manual GGUF import remains available.
 - Model name and size persisted across app restarts.
 - Native chat transcript persisted locally between launches (last 200 messages; per-message text capped at 12,000 characters), with an explicit new-chat action.
 - Inference can be cancelled from the chat UI; the native decode loop checks the cancellation flag between prompt batches and generated tokens.
