@@ -402,6 +402,19 @@ for (const [label, required] of [
 }
 
 
+// Hello Chase must remain opt-in, on-device, foreground and user-visible.
+const wakeService = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/HelloChaseWakeService.kt', 'utf8');
+for (const [label, ok] of [
+  ['on-device recognition only', wakeService.includes('isOnDeviceRecognitionAvailable') && wakeService.includes('createOnDeviceSpeechRecognizer')],
+  ['explicit wake phrase match', wakeService.includes('normalized.contains("hello chase")')],
+  ['visible microphone foreground service', wakeService.includes('FOREGROUND_SERVICE_TYPE_MICROPHONE') && wakeService.includes('setOngoing(true)')],
+  ['user stop action', wakeService.includes('ACTION_STOP') && wakeService.includes('Leállítás')],
+  ['wake detection opens only through notification tap', wakeService.includes('getActivity(') && wakeService.includes('Meghallottam:')],
+  ['settings toggle and permission gate', androidMainActivity.includes('Hello Chase bekapcsolása') && androidMainActivity.includes('helloWakePermissionLauncher')]
+]) {
+  if (!ok) { console.error('Hello Chase wake service is missing ' + label + '.'); process.exitCode = 1; }
+}
+
 // Default CHASE personality must be applied to both native clients.
 const androidPersona = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/ChasePersona.kt', 'utf8');
 const windowsPersona = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
