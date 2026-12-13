@@ -52,3 +52,12 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 - The PDF action extracts selectable text with PDFBox and queues it to TextToSpeech in bounded chunks. Password-protected PDFs and image-only/scanned PDFs are not supported yet; scanned documents still need OCR. Very large documents are bounded by a one-million-character extraction cap.
 - Common exact counting requests such as “számolj el ezerig” are handled deterministically from 1 to 1,000 rather than relying on a language model's output-token budget. Other open-ended long answers still depend on the selected model's context and generation limits.
 - These features require Android CI validation and physical-device testing. They are not yet release-certified.
+
+
+## Python screen automation (YOLO)
+- The Android app bundles Python 3.11 using Chaquopy. The programming skill can emit a bounded `<CHASE_PYTHON>` task which runs only when Programming + YOLO are enabled.
+- Screen access uses an Android AccessibilityService which the user must explicitly enable in Android Settings. It exposes visible non-password labels and supports coordinate taps, ordinary focused-field text entry and Back navigation.
+- The Python task interface is deliberately small: `screen()`, `tap(x, y)`, `type_text(text)`, `back()`, `wait(seconds)`, `continue_task()`, `print(...)`, and bounded `range(n)`. One task is limited to 20 actions; source is limited to 12 KB.
+- This is not a general-purpose unrestricted Python sandbox. Imports, file/network/shell access and arbitrary builtins are not exposed through the task DSL. The Python interpreter itself is embedded in the app.
+- Password, passcode, OTP, recovery-code and payment credentials must be entered by the user in the official app/site flow. CHASE must not read or populate credential fields or bypass OAuth consent, MFA, CAPTCHA, permission prompts or security checks. After the user completes sign-in, it may continue the remaining permitted workflow.
+- Accessibility control is powerful. Enable it only when you want CHASE to automate the screen, and disable it in Android Settings when finished. Physical-device testing is still required.
