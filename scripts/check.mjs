@@ -326,6 +326,12 @@ for (const [label, ok] of [
 }
 
  
+// Android call mode streams speech while tokens arrive; PDF narration is chunked and cancellable.
+const androidMainActivity = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
+const androidPdfReader = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/PdfTextReader.kt', 'utf8');
+const androidEngine = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/LlamaCppEngine.kt', 'utf8');
+const androidGradle = fs.readFileSync('android-native/app/build.gradle.kts', 'utf8');
+
 // Voice state must be declared before callbacks that capture it in Compose.
 const voiceStateStart = androidMainActivity.indexOf('var voiceMode by remember');
 const voiceCallbackStart = androidMainActivity.indexOf('DisposableEffect(speechRecognizer)');
@@ -333,12 +339,6 @@ if (voiceStateStart < 0 || voiceCallbackStart < 0 || voiceStateStart > voiceCall
   console.error('Android voice state must be declared before speech recognizer callbacks.');
   process.exitCode = 1;
 }
-
-// Android call mode streams speech while tokens arrive; PDF narration is chunked and cancellable.
-const androidMainActivity = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
-const androidPdfReader = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/PdfTextReader.kt', 'utf8');
-const androidEngine = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/LlamaCppEngine.kt', 'utf8');
-const androidGradle = fs.readFileSync('android-native/app/build.gradle.kts', 'utf8');
 for (const [label, ok] of [
   ['native Android TTS engine', androidMainActivity.includes('TextToSpeech(context)')],
   ['Hungarian speech locale', androidMainActivity.includes('hu-HU')],
