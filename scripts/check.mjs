@@ -545,3 +545,9 @@ for (const [label, ok] of [
 ]) {
   if (!ok) { console.error('Windows Autopilot checkpoint is missing ' + label + '.'); process.exitCode = 1; }
 }
+
+// Resuming a checkpoint requires the user to reselect a workspace and re-enable Autopilot.
+if (!agentResumeVm.includes('AgentContinuationAvailable && WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') || !agentResumeVm.includes('WorkspaceAgentEnabled && completedNaturally && conversation.AgentContinuationPending')) {
+  console.error('Windows Autopilot resume is missing explicit workspace/YOLO reauthorization.');
+  process.exitCode = 1;
+}
