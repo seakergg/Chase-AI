@@ -11,6 +11,7 @@ public sealed class WorkspaceAgentService
 {
     private const int MaxFilesPerTurn = 5;
     private const int MaxFileBytes = 256 * 1024;
+    private const int MaxCommandsPerTurn = 3;
     private static readonly Regex FileBlock = new(@"<CHASE_FILE\s+path=""([^""]+)"">\r?\n([\s\S]*?)</CHASE_FILE>", RegexOptions.Compiled);
     private static readonly Regex CommandBlock = new(@"<CHASE_COMMAND\s+name=""([^""]+)""\s+args=""([^""]*)""\s*/>", RegexOptions.Compiled);
 
@@ -24,6 +25,7 @@ public sealed class WorkspaceAgentService
         if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))
             throw new InvalidOperationException("A CHASE eszközhívást adott ki, de nincs kiválasztva elérhető munkamappa.");
         if (files.Length > MaxFilesPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 5 fájl módosítható.");
+        if (commands.Length > MaxCommandsPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 3 fejlesztői parancs futtatható.");
 
         var results = new List<string>();
         if (files.Length > 0) results.Add(ApplyFiles(files));
@@ -64,7 +66,9 @@ public sealed class WorkspaceAgentService
             changes.Add((target, bytes));
         }
 
-        var backupRoot = Path.Combine(root, ".chase-backups", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+        var backupBase = Path.Combine(root, ".chase-backups");
+        if (Directory.Exists(backupBase)) RejectReparsePoint(backupBase);
+        var backupRoot = Path.Combine(backupBase, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
         var updated = 0;
         var created = 0;
         foreach (var change in changes)
