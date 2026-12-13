@@ -196,7 +196,7 @@ for (const [label, required] of [
   ['tagged file replacement parser', '<CHASE_FILE\\s+path='],
   ['ten-file limit', 'matches.size <= 10'],
   ['per-file size limit', '524288'],
-  ['Android agent prompt matches doubled file budgets', androidMainActivity.includes('Never emit more than ten files, each under 512 KB.')],
+  ['Android agent prompt matches doubled file budgets', fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8').includes('Never emit more than ten files, each under 512 KB.')],
   ['path traversal rejection', 'it != ".."'],
   ['workspace tree restriction', 'chase-file-workspace'],
   ['automatic backup directory', '.chase-backups'],
