@@ -14,7 +14,8 @@
 The GitHub Actions workflows publish temporary artifacts:
 - `chase-android-debug`: Android debug APK for device testing.
 - `chase-android-release-unsigned`: unsigned Android release APK for local validation only.
-- `chase-windows-x64-portable`: self-contained Windows x64 application folder.
+- `seakr-setup-exe`: one-file Hungarian `seakr-setup.exe` installer bundling the self-contained Windows app and .NET runtime.
+- `chase-windows-x64-single-file`: standalone self-contained `CHASE.Windows.exe`.
 
 Artifacts are retained for 14 days. They are not permanent GitHub Releases. The Android release APK is unsigned; the Windows application is not packaged as MSIX and is not code-signed.
 
