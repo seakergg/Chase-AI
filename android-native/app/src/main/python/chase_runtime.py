@@ -25,24 +25,28 @@ def run(source, bridge):
                 raise ValueError("Csak a CHASE automatizálási függvényei hívhatók.")
     output = []
     steps = [0]
+    armed = [False]
+    def require_step():
+        if not armed[0]: raise RuntimeError("A képernyőművelet előtt hívd meg a continue_task() függvényt.")
+        armed[0] = False
+        steps[0] += 1
+        if steps[0] > 20: raise RuntimeError("Egy futás legfeljebb 20 képernyőműveletet végezhet.")
     def screen():
         return bridge.screenText()
     def tap(x, y):
-        steps[0] += 1
-        if steps[0] > 20: raise RuntimeError("Egy futás legfeljebb 20 lépést végezhet.")
+        require_step()
         return bridge.tap(int(x), int(y))
     def type_text(value):
-        steps[0] += 1
-        if steps[0] > 20: raise RuntimeError("Egy futás legfeljebb 20 lépést végezhet.")
+        require_step()
         return bridge.typeText(str(value))
     def back():
-        steps[0] += 1
-        if steps[0] > 20: raise RuntimeError("Egy futás legfeljebb 20 lépést végezhet.")
+        require_step()
         return bridge.back()
     def wait(seconds=1):
         time.sleep(max(0, min(float(seconds), 5)))
     def continue_task():
-        if steps[0] >= 20: raise RuntimeError("A feladat elérte a 20 műveletes korlátot.")
+        if steps[0] >= 20: raise RuntimeError("A feladat elérte a 20 képernyőműveletes korlátot.")
+        armed[0] = True
         return steps[0] + 1
     safe = {
         "screen": screen, "tap": tap, "type_text": type_text, "back": back,
