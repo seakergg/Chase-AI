@@ -9,7 +9,7 @@
 # MAGYAR
 
 ## 1. Elfogadás és rendeltetés
-A CHASE AI fejlesztői előzetes, mesterségesintelligencia-alapú asszisztens. Az alkalmazás használatával elfogadod ezeket a feltételeket és az Adatvédelmi tájékoztatót. Ha nem fogadod el őket, ne használd az alkalmazást. Kiskorú felhasználó csak a szülője vagy törvényes képviselője engedélyével használja, amennyiben ezt a helyi jog vagy a szolgáltatók feltételei megkövetelik.
+A CHASE AI fejlesztői előzetes, mesterségesintelligencia-alapú asszisztens. Az alkalmazás használatával elfogadod ezeket a felhasználási feltételeket, és tudomásul veszed az Adatvédelmi tájékoztatót. Ha nem fogadod el őket, ne használd az alkalmazást. Kiskorú felhasználó csak a szülője vagy törvényes képviselője engedélyével használja, amennyiben ezt a helyi jog vagy a szolgáltatók feltételei megkövetelik.
 
 ## 2. Saját felelősség és előzetes verzió
 Az alkalmazást saját felelősségedre használod. A CHASE AI „adott állapotban”, fejlesztői előzetesként érhető el. Előfordulhatnak hibák, adatvesztés, pontatlan vagy hiányos válaszok, kompatibilitási problémák és szolgáltatáskiesések. Nincs garantált rendelkezésre állás, pontosság, adatmegőrzés vagy adott feladatra való alkalmasság. A jogszabályok által megengedett mértékben a fejlesztő kizárja a közvetett károkért és az AI-kimenet kizárólagos felhasználásából eredő károkért való felelősséget. Ez nem korlátozza azokat a fogyasztói jogokat és felelősségi eseteket, amelyek jogszabály alapján nem zárhatók ki.
@@ -39,7 +39,7 @@ A feltételek elfogadása nem jelent lemondást olyan jogaidról, amelyekről jo
 # ENGLISH
 
 ## 1. Acceptance and purpose
-CHASE AI is an artificial-intelligence assistant provided as a development preview. By using the application, you agree to these Terms of Service and the Privacy Policy. If you do not agree, do not use the application. Minors may use the application only with permission from a parent or legal guardian where required by applicable local law or the terms of relevant service providers.
+CHASE AI is an artificial-intelligence assistant provided as a development preview. By using the application, you agree to these Terms of Service and acknowledge the Privacy Notice. If you do not agree, do not use the application. Minors may use the application only with permission from a parent or legal guardian where required by applicable local law or the terms of relevant service providers.
 
 ## 2. Use at your own risk; preview software
 You use the application at your own risk. CHASE AI is provided “as is” as a development preview. Errors, data loss, inaccurate or incomplete responses, compatibility issues, and service interruptions may occur. No availability, accuracy, data-retention, or fitness-for-purpose guarantee is made. To the extent permitted by applicable law, the developer excludes liability for indirect damages and damages resulting from exclusive reliance on AI output. Nothing in these Terms excludes or limits consumer rights or liability that cannot lawfully be excluded or limited.
