@@ -46,7 +46,7 @@
         <StackPanel Grid.Column="0">
           <TextBlock Text="CHASE AI" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource PrimaryText}"/>
           <TextBlock x:Name="ProviderStatus" Foreground="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
-          <TextBlock Text="{Binding WorkspacePath, StringFormat=Workspace: {0}}" Foreground="{StaticResource AccentBrush}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding WorkspacePath, StringFormat='Workspace: {0}'}" Foreground="{StaticResource AccentBrush}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Content="Munkamappa" Command="{Binding SelectWorkspaceCommand}" Padding="14,9" Margin="0,0,8,0"/>
