@@ -27,6 +27,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.documentfile.provider.DocumentFile
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -692,11 +694,25 @@ You also have bounded Python screen automation. For a requested screen task, emi
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = Color(0xFF63E4FF),
+        onPrimary = Color(0xFF06131D),
+        secondary = Color(0xFFA78BFA),
+        tertiary = Color(0xFF75F0C1),
+        background = Color(0xFF080D19),
+        surface = Color(0xFF111B2D),
+        surfaceVariant = Color(0xFF1B2940),
+        onSurface = Color(0xFFF1F6FF),
+        onSurfaceVariant = Color(0xFFB4C2D8),
+        primaryContainer = Color(0xFF153A50),
+        onPrimaryContainer = Color(0xFFE5FAFF)
+    )) {
         Scaffold(
+            containerColor = Color(0xFF080D19),
             topBar = {
                 TopAppBar(
-                    title = { Column { Text("CHASE AI"); Text("Natív Android", style = MaterialTheme.typography.labelSmall) } },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF101A2C), titleContentColor = Color(0xFFF1F6FF)),
+                    title = { Column { Text("CHASE AI", color = Color(0xFF63E4FF)); Text("NATÍV ANDROID · INTELLIGENT CORE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9AAAC2)) } },
                     actions = {
                         TextButton(
                             onClick = {
@@ -727,7 +743,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                 )
             },
             bottomBar = {
-                Surface(tonalElevation = 3.dp) {
+                Surface(tonalElevation = 3.dp, color = Color(0xFF101A2C)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -779,7 +795,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                     if (projectContext.isBlank()) " · projektfájlok nélkül" else " · projektfájl-kontextus csatolva"
             }
             else Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B2D)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A3D59))) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(status, style = MaterialTheme.typography.bodySmall)
                         if (agentContinuationAvailable && !busy) {
@@ -827,7 +843,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start) {
                             Surface(
                                 color = if (message.fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                shape = MaterialTheme.shapes.large,
+                                shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier.widthIn(max = 320.dp)
                             ) {
                                 Column(Modifier.padding(12.dp)) {
