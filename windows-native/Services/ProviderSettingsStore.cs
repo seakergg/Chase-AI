@@ -16,7 +16,7 @@ public sealed class ProviderSettings
 internal sealed class PersistedProviderSettings
 {
     public string Endpoint { get; set; } = "http://localhost:11434/v1";
-    public string Model { get; set; } = "qwen2.5:3b";
+    public string Model { get; set; } = "qwen3:8b";
     public string EngineStrength { get; set; } = "strong";
     public string ProtectedApiKey { get; set; } = string.Empty;
 }
