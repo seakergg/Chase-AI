@@ -691,3 +691,25 @@ if (windowsNavigationVm.includes('PLANNER_AND_IMPLEMENTER]\\\\n') ||
   console.error('Agent prompts contain double-escaped newline markers.');
   process.exitCode = 1;
 }
+
+
+// Preview-release packaging must produce clearly labeled, unsigned/test-only artifacts.
+const androidWorkflowText = fs.readFileSync('.github/workflows/android-debug.yml', 'utf8');
+const windowsWorkflowText = fs.readFileSync('.github/workflows/windows-build.yml', 'utf8');
+const androidGradleText = fs.readFileSync('android-native/app/build.gradle.kts', 'utf8');
+const windowsProjectText = fs.readFileSync('windows-native/Chase.Windows.csproj', 'utf8');
+const rootReadmeText = fs.readFileSync('README.md', 'utf8');
+for (const [label, ok] of [
+  ['Android debug APK artifact', androidWorkflowText.includes(':app:assembleDebug') && androidWorkflowText.includes('chase-android-debug')],
+  ['Android unsigned release APK artifact', androidWorkflowText.includes(':app:assembleRelease') && androidWorkflowText.includes('chase-android-release-unsigned') && androidWorkflowText.includes('app-release-unsigned.apk')],
+  ['Windows self-contained x64 publish', windowsWorkflowText.includes('--runtime win-x64 --self-contained true') && windowsWorkflowText.includes('chase-windows-x64-portable')],
+  ['Android preview version', androidGradleText.includes('versionCode = 5') && androidGradleText.includes('versionName = "0.4.2"')],
+  ['Windows preview version', windowsProjectText.includes('<Version>0.4.2</Version>')],
+  ['Unsigned/store readiness disclosed', rootReadmeText.includes('unsigned') && rootReadmeText.includes('not an MSIX/MS Store submission package')],
+  ['Device validation disclosed', rootReadmeText.includes('hands-on testing') && rootReadmeText.includes('Moto G15')]
+]) {
+  if (!ok) {
+    console.error('Preview release packaging is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
