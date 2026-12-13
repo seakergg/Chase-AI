@@ -362,3 +362,24 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Python screen automation must be opt-in, bounded, and credential-aware.
+const pythonRuntime = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/ChasePythonRuntime.kt', 'utf8');
+const pythonDsl = fs.readFileSync('android-native/app/src/main/python/chase_runtime.py', 'utf8');
+const accessibility = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/AutomationAccessibilityService.kt', 'utf8');
+const pythonBuild = fs.readFileSync('android-native/app/build.gradle.kts', 'utf8');
+for (const [label, ok] of [
+  ['Chaquopy runtime dependency', pythonBuild.includes('com.chaquo.python') && pythonBuild.includes('version = "3.11"')],
+  ['Python runtime bridge', pythonRuntime.includes('Python.start(AndroidPlatform(appContext))')],
+  ['bounded Python source size', pythonRuntime.includes('source.length <= 12000')],
+  ['restricted Python AST', pythonDsl.includes('if type(node) not in ALLOWED')],
+  ['bounded automation actions', pythonDsl.includes('legfeljebb 20 lépést')],
+  ['no password node reads', accessibility.includes('if (node.isPassword) return')],
+  ['no password field typing', accessibility.includes('focus.isPassword || !focus.isEditable') || accessibility.includes('isSensitive(focus)')],
+  ['accessibility service declared', androidManifest.includes('.AutomationAccessibilityService')],
+  ['YOLO Python task parser', androidMain.includes('parseYoloPythonBlock')],
+  ['Python task only in YOLO programming', androidMain.includes('pythonRuntime.run(pythonTask)')]
+]) {
+  if (!ok) { console.error('Python screen automation is missing ' + label + '.'); process.exitCode = 1; }
+}
