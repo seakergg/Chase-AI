@@ -642,6 +642,7 @@ if (!windowsSettingsUi.includes('Buy us a coffee') ||
 const androidAvatarSource = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
 const windowsAvatarControl = fs.readFileSync('windows-native/Controls/ThinkingCloudAvatar.xaml', 'utf8');
 const windowsAvatarSettings = fs.readFileSync('windows-native/SettingsWindow.xaml', 'utf8');
+const windowsAvatarSettingsCode = fs.readFileSync('windows-native/SettingsWindow.xaml.cs', 'utf8');
 const windowsAvatarStore = fs.readFileSync('windows-native/Services/ProviderSettingsStore.cs', 'utf8');
 const windowsAvatarVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
 const windowsAvatarMain = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
@@ -651,7 +652,7 @@ for (const [label, ok] of [
   ['Android avatar header visibility toggle', androidAvatarSource.includes('if (showThinkingAvatar) ThinkingCloudAvatar')],
   ['Windows animated network avatar control', windowsAvatarControl.includes('Storyboard') && windowsAvatarControl.includes('<Line') && windowsAvatarControl.includes('Core')],
   ['Windows persisted avatar setting', windowsAvatarStore.includes('ShowThinkingAvatar') && windowsAvatarStore.includes('ShowThinkingAvatar = settings.ShowThinkingAvatar')],
-  ['Windows avatar settings control', windowsAvatarSettings.includes('ShowThinkingAvatarBox') && windowsAvatarSettings.includes('ShowThinkingAvatar = ShowThinkingAvatarBox.IsChecked == true')],
+  ['Windows avatar settings control', windowsAvatarSettings.includes('ShowThinkingAvatarBox') && windowsAvatarSettingsCode.includes('ShowThinkingAvatar = ShowThinkingAvatarBox.IsChecked == true')],
   ['Windows avatar main header binding', windowsAvatarMain.includes('controls:ThinkingCloudAvatar') && windowsAvatarMain.includes('Binding ShowThinkingAvatar')],
   ['Windows avatar view-model property', windowsAvatarVm.includes('public bool ShowThinkingAvatar')]
 ]) {
