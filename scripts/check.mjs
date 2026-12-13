@@ -427,7 +427,7 @@ for (const [label, ok] of [
   ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
   ['no arbitrary shell and fixed Windows script launchers', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && windowsAgent.includes('launcher + " " + string.Join(" ", args)') && windowsAgent.includes('name is "npm" or "flutter" or "gradle" or "mvn"') && !windowsAgent.includes('powershell')],
   ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(8)') && windowsAgent.includes('MaxCommandOutputChars = 16000') && windowsAgent.includes('ReadTailAsync') && windowsAgent.includes('retained.Remove(0, retained.Length - maxChars)')],
-  ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 16') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
+  ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 32') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
   ['explicit Windows YOLO opt-in', windowsAgentVm.includes('WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') && windowsAgentVm.includes('WorkspaceAgentEnabled\n                        ? await _workspaceAgent.ExecuteAsync') && windowsAgentUi.includes('IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}"')],
   ['Windows Continue button', windowsAgentVm.includes('ContinueAgentCommand') && windowsAgentUi.includes('Content="Folytatás"')],
   ['workspace context sent to model', windowsAgentVm.includes('[CHASE_WORKSPACE]')]
@@ -507,8 +507,8 @@ const autopilotVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs'
 const autopilotService = fs.readFileSync('windows-native/Services/WorkspaceAgentService.cs', 'utf8');
 const autopilotPersona = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
 for (const [label, ok] of [
-  ['extended bounded Autopilot loop', autopilotVm.includes('const int maxAgentSteps = 16') && autopilotVm.includes('step < maxAgentSteps')],
-  ['longer Autopilot cancellation window', autopilotVm.includes('WorkspaceAgentEnabled ? TimeSpan.FromMinutes(20)')],
+  ['extended bounded Autopilot loop', autopilotVm.includes('const int maxAgentSteps = 32') && autopilotVm.includes('step < maxAgentSteps')],
+  ['longer Autopilot cancellation window', autopilotVm.includes('WorkspaceAgentEnabled ? TimeSpan.FromMinutes(45)')],
   ['tool failure fed back to agent', autopilotVm.includes('AZ ESZKÖZHÍVÁS HIBÁZOTT') && autopilotVm.includes('toolError.Message')],
   ['build and test failure recovery instructions', autopilotVm.includes('Sikertelen build vagy teszt esetén elemezd')],
   ['Autopilot planning and verification protocol', autopilotPersona.includes('AUTOPILOT LOOP') && autopilotPersona.includes('run the matching build and tests')],
