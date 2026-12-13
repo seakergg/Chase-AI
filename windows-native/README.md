@@ -18,6 +18,11 @@ Native Windows desktop client built with .NET 8 WPF. The current UI uses a dark 
 - Multiple conversations can be created, selected, searched by title or message content, renamed and deleted; up to 100 conversations and 300 messages per conversation are stored locally under `%LocalAppData%\\CHASE\\chat-history.json`.
 - Existing single-conversation history files are migrated on load; conversations remain local and are not cloud-synced.
 
+## Hardware-aware model recommendation
+
+- Hardware-aware model recommendation in Modellbeállítások: reads installed Windows physical RAM, currently available RAM, logical CPU count and OS architecture; suggests a conservative Ollama model and engine profile, which the user can apply without overwriting settings until Save.
+- Hardware model sizing is an estimate, not a benchmark: dedicated GPU/VRAM and quantization are not reliably detected, and the recommended model may need to be pulled separately in Ollama.
+
 ## Build and run
 Install the .NET 8 SDK on Windows, then run:
 - `dotnet build windows-native/Chase.Windows.csproj --configuration Release`
