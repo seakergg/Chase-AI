@@ -23,10 +23,17 @@ public sealed class OpenAiCompatibleRuntime : IAssistantRuntime
         if (!endpoint.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase))
             endpoint += "/chat/completions";
 
+        var profile = settings.EngineStrength switch
+        {
+            "balanced" => new { ContextMessages = 16, MaxCharsPerMessage = 10000, MaxOutputTokens = 2048, Temperature = 0.7 },
+            "maximum" => new { ContextMessages = 48, MaxCharsPerMessage = 28000, MaxOutputTokens = 8192, Temperature = 0.6 },
+            _ => new { ContextMessages = 32, MaxCharsPerMessage = 18000, MaxOutputTokens = 4096, Temperature = 0.65 }
+        };
+
         var messages = history
             .Where(item => item.Role is "system" or "user" or "assistant")
-            .TakeLast(20)
-            .Select(item => new { role = item.Role, content = item.Content.Length > 12000 ? item.Content[^12000..] : item.Content })
+            .TakeLast(profile.ContextMessages)
+            .Select(item => new { role = item.Role, content = item.Content.Length > profile.MaxCharsPerMessage ? item.Content[^profile.MaxCharsPerMessage..] : item.Content })
             .ToList();
         messages.Insert(0, new { role = "system", content = ChasePersona.SystemInstruction });
         if (messages.Count == 0 || messages[^1].role != "user" || messages[^1].content != prompt)
@@ -40,7 +47,8 @@ public sealed class OpenAiCompatibleRuntime : IAssistantRuntime
         {
             model = settings.Model.Trim(),
             messages,
-            temperature = 0.7,
+            temperature = profile.Temperature,
+            max_tokens = profile.MaxOutputTokens,
             stream = false
         }), Encoding.UTF8, "application/json");
 
