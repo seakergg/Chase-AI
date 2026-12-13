@@ -160,7 +160,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         try
         {
             AgentContinuationAvailable = false;
-            var nextPrompt = text;
+            var nextPrompt = string.IsNullOrWhiteSpace(WorkspacePath)
+                ? text
+                : "[CHASE_WORKSPACE]\\nA felhasználó által kiválasztott projektmappa: " + WorkspacePath +
+                  "\\nA mappában dolgozhatsz a CHASE_FILE és az engedélyezett CHASE_COMMAND eszközökkel. A feladatot folytasd önállóan, amíg kész nem lesz vagy valódi akadályba ütközöl.\\nFelhasználói kérés: " + text;
             var completedNaturally = false;
             var toolTurns = 0;
             string response = string.Empty;
