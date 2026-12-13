@@ -452,16 +452,25 @@ private fun ChaseApp() {
         if (granted) { voiceAutoListen = true; startVoiceRecognition() } else { voiceAutoListen = false; voiceMode = false; status = "A mikrofonengedély nélkül a hangbevitel nem használható." }
     }
 
+    val startHelloWakeService: () -> Unit = {
+        runCatching {
+            context.startForegroundService(Intent(context, HelloChaseWakeService::class.java))
+            context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).edit().putBoolean("enabled", true).apply()
+            helloWakeEnabled = true
+            status = "Hello Chase ébresztő elindítva. A mikrofon aktív marad, amíg le nem állítod."
+        }.onFailure { status = "A Hello Chase nem indítható: " + (it.message ?: "ismeretlen hiba") }
+    }
     val helloWakePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startHelloWakeService()
+        else status = "A Hello Chase működéséhez mikrofonengedély szükséges."
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            runCatching {
-                context.startForegroundService(Intent(context, HelloChaseWakeService::class.java))
-                context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).edit().putBoolean("enabled", true).apply()
-                helloWakeEnabled = true
-                status = "Hello Chase ébresztő elindítva. A mikrofon aktív marad, amíg le nem állítod."
-            }.onFailure { status = "A Hello Chase nem indítható: " + (it.message ?: "ismeretlen hiba") }
+            if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                startHelloWakeService()
+            else helloWakePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
         } else {
-            status = "A Hello Chase működéséhez mikrofonengedély szükséges."
+            status = "A Hello Chase ébresztéshez engedélyezd az értesítéseket, hogy a megszólítás után meg tudd nyitni az alkalmazást."
         }
     }
 
@@ -911,13 +920,11 @@ You also have bounded Python screen automation. For a requested screen task, emi
                             context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).edit().putBoolean("enabled", false).apply()
                             helloWakeEnabled = false
                             status = "Hello Chase ébresztő leállítva."
+                        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         } else if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                            runCatching {
-                                context.startForegroundService(Intent(context, HelloChaseWakeService::class.java))
-                                context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).edit().putBoolean("enabled", true).apply()
-                                helloWakeEnabled = true
-                                status = "Hello Chase ébresztő elindítva."
-                            }.onFailure { status = "A Hello Chase nem indítható: " + (it.message ?: "ismeretlen hiba") }
+                            startHelloWakeService()
                         } else {
                             helloWakePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                         }
