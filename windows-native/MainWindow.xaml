@@ -48,6 +48,7 @@
           <TextBlock x:Name="ProviderStatus" Foreground="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
           <TextBlock Text="{Binding WorkspacePath, StringFormat='Workspace: {0}'}" Foreground="{StaticResource AccentBrush}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
           <CheckBox Content="YOLO fejlesztői mód · automatikus fájlírás és build/test" IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}" Foreground="{StaticResource AccentBrush}" FontSize="11" Margin="0,6,0,0"/>
+          <TextBlock Text="{Binding Status}" Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap" MaxWidth="720"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Content="Munkamappa" Command="{Binding SelectWorkspaceCommand}" Padding="14,9" Margin="0,0,8,0"/>
