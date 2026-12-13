@@ -9,8 +9,8 @@ public sealed record AgentStepResult(bool HasTools, string Output);
 
 public sealed class WorkspaceAgentService
 {
-    private const int MaxFilesPerTurn = 5;
-    private const int MaxFileBytes = 256 * 1024;
+    private const int MaxFilesPerTurn = 10;
+    private const int MaxFileBytes = 512 * 1024;
     private const int MaxCommandsPerTurn = 3;
     private const int MaxReadBytes = 64 * 1024;
     private const int MaxSearchFiles = 1000;
@@ -35,7 +35,7 @@ public sealed class WorkspaceAgentService
             return new(false, string.Empty);
         if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))
             throw new InvalidOperationException("A CHASE eszközhívást adott ki, de nincs kiválasztva elérhető munkamappa.");
-        if (files.Length > MaxFilesPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 5 fájl módosítható.");
+        if (files.Length > MaxFilesPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 10 fájl módosítható.");
         if (commands.Length > MaxCommandsPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 3 fejlesztői parancs futtatható.");
         if (reads.Length > 3 || lists.Length > 2 || searches.Length > 1)
             throw new InvalidOperationException("Olvasási korlát: legfeljebb 3 fájl, 2 mappalista és 1 keresés lépésenként.");
@@ -215,7 +215,7 @@ public sealed class WorkspaceAgentService
             if (IsExcludedPath(name))
                 throw new InvalidOperationException("A munkaterület-ügynök nem módosíthat titok-, kulcs- vagy kizárt mappa fájlokat.");
             var bytes = new UTF8Encoding(false, true).GetBytes(match.Groups[2].Value.TrimEnd('\r', '\n'));
-            if (bytes.Length > MaxFileBytes) throw new InvalidOperationException("Egy fájl legfeljebb 256 KB lehet.");
+            if (bytes.Length > MaxFileBytes) throw new InvalidOperationException("Egy fájl legfeljebb 512 KB lehet.");
             if (bytes.Contains((byte)0)) throw new InvalidOperationException("Bináris fájl nem írható automatikusan.");
             if (changes.Any(x => string.Equals(x.Path, target, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("Ugyanaz a fájl többször szerepel a módosítások között.");
