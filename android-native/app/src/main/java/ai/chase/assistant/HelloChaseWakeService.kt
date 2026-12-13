@@ -168,6 +168,7 @@ class HelloChaseWakeService : Service() {
         recognizer?.cancel()
         recognizer?.destroy()
         recognizer = null
+        getSharedPreferences("chase-wake", MODE_PRIVATE).edit().putBoolean("enabled", false).apply()
         super.onDestroy()
     }
 
