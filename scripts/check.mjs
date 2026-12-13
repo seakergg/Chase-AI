@@ -425,7 +425,7 @@ for (const [label, ok] of [
   ['bounded file write count and size', windowsAgent.includes('MaxFilesPerTurn = 5') && windowsAgent.includes('MaxFileBytes = 256 * 1024')],
   ['workspace backups', windowsAgent.includes('.chase-backups') && windowsAgent.includes('File.WriteAllBytes(backup, change.Original)')],
   ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
-  ['no arbitrary shell and fixed Windows script launchers', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && windowsAgent.includes('launcher + " " + string.Join(" ", args)') && windowsAgent.includes('name is "npm" or "flutter"') && !windowsAgent.includes('powershell')],
+  ['no arbitrary shell and fixed Windows script launchers', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && windowsAgent.includes('launcher + " " + string.Join(" ", args)') && windowsAgent.includes('name is "npm" or "flutter" or "gradle" or "mvn"') && !windowsAgent.includes('powershell')],
   ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(8)') && windowsAgent.includes('MaxCommandOutputChars = 16000') && windowsAgent.includes('ReadTailAsync') && windowsAgent.includes('retained.Remove(0, retained.Length - maxChars)')],
   ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 16') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
   ['explicit Windows YOLO opt-in', windowsAgentVm.includes('WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') && windowsAgentVm.includes('WorkspaceAgentEnabled\n                        ? await _workspaceAgent.ExecuteAsync') && windowsAgentUi.includes('IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}"')],
@@ -514,7 +514,8 @@ for (const [label, ok] of [
   ['Autopilot planning and verification protocol', autopilotPersona.includes('AUTOPILOT LOOP') && autopilotPersona.includes('run the matching build and tests')],
   ['dotnet restore allowlist', autopilotService.includes('"restore"')],
   ['Python test allowlist', autopilotService.includes('SequenceEqual(new[] { "-m", "pytest" })')],
-  ['Rust and Go test/build allowlist', autopilotService.includes('name.Equals("cargo"') && autopilotService.includes('name.Equals("go"')]
+  ['Rust and Go test/build allowlist', autopilotService.includes('name.Equals("cargo"') && autopilotService.includes('name.Equals("go"')],
+  ['Java and Android Gradle/Maven verification allowlist', autopilotService.includes('name.Equals("gradle"') && autopilotService.includes('name.Equals("mvn"') && autopilotPersona.includes('args="assembleDebug"') && autopilotPersona.includes('args="verify"')],
 ]) {
   if (!ok) { console.error('Windows Autopilot is missing ' + label + '.'); process.exitCode = 1; }
 }
