@@ -10,6 +10,7 @@ public sealed class ProviderSettings
     public string Endpoint { get; set; } = "http://localhost:11434/v1";
     public string Model { get; set; } = "qwen3:8b";
     public string EngineStrength { get; set; } = "strong";
+    public bool ShowThinkingAvatar { get; set; } = true;
     public string ApiKey { get; set; } = string.Empty;
 }
 
@@ -18,6 +19,7 @@ internal sealed class PersistedProviderSettings
     public string Endpoint { get; set; } = "http://localhost:11434/v1";
     public string Model { get; set; } = "qwen3:8b";
     public string EngineStrength { get; set; } = "strong";
+    public bool ShowThinkingAvatar { get; set; } = true;
     public string ProtectedApiKey { get; set; } = string.Empty;
 }
 
@@ -36,7 +38,7 @@ public static class ProviderSettingsStore
             var key = string.IsNullOrWhiteSpace(saved.ProtectedApiKey)
                 ? string.Empty
                 : Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(saved.ProtectedApiKey), null, DataProtectionScope.CurrentUser));
-            return new ProviderSettings { Endpoint = saved.Endpoint, Model = saved.Model, EngineStrength = saved.EngineStrength, ApiKey = key };
+            return new ProviderSettings { Endpoint = saved.Endpoint, Model = saved.Model, EngineStrength = saved.EngineStrength, ShowThinkingAvatar = saved.ShowThinkingAvatar, ApiKey = key };
         }
         catch
         {
@@ -59,6 +61,7 @@ public static class ProviderSettingsStore
             Endpoint = endpoint.AbsoluteUri.TrimEnd('/'),
             Model = settings.Model.Trim(),
             EngineStrength = settings.EngineStrength,
+            ShowThinkingAvatar = settings.ShowThinkingAvatar,
             ProtectedApiKey = encrypted
         };
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
