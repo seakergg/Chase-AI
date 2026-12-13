@@ -19,6 +19,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -378,6 +385,7 @@ private fun ChaseApp() {
     var showGitHub by remember { mutableStateOf(false) }
     var showSkills by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showThinkingAvatar by remember { mutableStateOf(context.getSharedPreferences("chase-ui", Context.MODE_PRIVATE).getBoolean("show-thinking-avatar", true)) }
     var helloWakeEnabled by remember { mutableStateOf(context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
     var activeSkillId by remember { mutableStateOf("") }
     var activeSkillProjectContext by remember { mutableStateOf("") }
@@ -766,7 +774,15 @@ You also have bounded Python screen automation. For a requested screen task, emi
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF101A2C), titleContentColor = Color(0xFFF1F6FF)),
-                    title = { Column { Text("CHASE AI", color = Color(0xFF63E4FF)); Text("NATÍV ANDROID · INTELLIGENT CORE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9AAAC2)) } },
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (showThinkingAvatar) ThinkingCloudAvatar(Modifier.size(42.dp).padding(end = 8.dp))
+                            Column {
+                                Text("CHASE AI", color = Color(0xFF63E4FF))
+                                Text("NATÍV ANDROID · INTELLIGENT CORE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9AAAC2))
+                            }
+                        }
+                    },
                     actions = {
                         TextButton(
                             onClick = {
@@ -927,6 +943,17 @@ You also have bounded Python screen automation. For a requested screen task, emi
             title = { Text("CHASE AI · Beállítások") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Gondolati felhő avatár", style = MaterialTheme.typography.titleSmall)
+                            Text("Animált, hálózatszerű CHASE-megjelenítés", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = showThinkingAvatar, onCheckedChange = {
+                            showThinkingAvatar = it
+                            context.getSharedPreferences("chase-ui", Context.MODE_PRIVATE).edit().putBoolean("show-thinking-avatar", it).apply()
+                        })
+                    }
+                    Divider()
                     Text("Hello Chase ébresztő")
                     Text("A képernyő lezárása mellett is figyeli a kimondott ébresztőszót, ha a telefon támogatja a helyi magyar beszédfelismerést. A mikrofon használatát folyamatos értesítés jelzi.")
                     TextButton(onClick = {
@@ -959,6 +986,54 @@ You also have bounded Python screen automation. For a requested screen task, emi
     }
 }
 
+
+@Composable
+private fun ThinkingCloudAvatar(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition()
+    val pulse by transition.animateFloat(
+        initialValue = 0.62f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(animation = tween(1350), repeatMode = RepeatMode.Reverse)
+    )
+    Canvas(modifier = modifier) {
+        val nodes = listOf(
+            Offset(.50f, .10f), Offset(.23f, .22f), Offset(.76f, .20f),
+            Offset(.10f, .48f), Offset(.37f, .43f), Offset(.65f, .43f),
+            Offset(.91f, .49f), Offset(.26f, .73f), Offset(.51f, .69f),
+            Offset(.77f, .74f), Offset(.50f, .92f)
+        )
+        val links = listOf(
+            0 to 1, 0 to 2, 1 to 3, 1 to 4, 2 to 4, 2 to 5, 2 to 6,
+            3 to 7, 3 to 4, 4 to 5, 4 to 7, 4 to 8, 5 to 6, 5 to 8,
+            5 to 9, 6 to 9, 7 to 8, 8 to 9, 7 to 10, 8 to 10, 9 to 10
+        )
+        val cyan = Color(0xFF63E4FF)
+        val violet = Color(0xFFA78BFA)
+        links.forEachIndexed { index, edge ->
+            val start = nodes[edge.first]
+            val end = nodes[edge.second]
+            drawLine(
+                color = if (index % 3 == 0) violet.copy(alpha = .46f * pulse) else cyan.copy(alpha = .55f * pulse),
+                start = Offset(start.x * size.width, start.y * size.height),
+                end = Offset(end.x * size.width, end.y * size.height),
+                strokeWidth = (size.minDimension * .022f).coerceAtLeast(1f)
+            )
+        }
+        nodes.forEachIndexed { index, point ->
+            val radius = if (index == 4 || index == 8) size.minDimension * .065f * pulse else size.minDimension * .038f
+            drawCircle(
+                color = when (index % 3) { 0 -> Color(0xFFBDF7FF); 1 -> cyan; else -> violet },
+                radius = radius,
+                center = Offset(point.x * size.width, point.y * size.height)
+            )
+        }
+        drawCircle(
+            color = Color(0xFF75F0C1).copy(alpha = .8f * pulse),
+            radius = size.minDimension * .09f * pulse,
+            center = Offset(.51f * size.width, .69f * size.height)
+        )
+    }
+}
 
 @Composable
 private fun FileWorkspaceScreen(modifier: Modifier = Modifier) {
