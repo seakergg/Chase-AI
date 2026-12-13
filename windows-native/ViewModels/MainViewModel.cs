@@ -154,6 +154,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         var text = Prompt.Trim();
         if (text.Length == 0 || IsBusy || CurrentConversation is null) return;
+        if (WorkspaceAgentEnabled && (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath)))
+        {
+            Status = "Autopilot előtt válassz egy létező fejlesztési munkamappát.";
+            return;
+        }
         var conversation = CurrentConversation;
         Prompt = string.Empty;
         conversation.Messages.Add(new ChatMessage("user", text, DateTimeOffset.Now));
