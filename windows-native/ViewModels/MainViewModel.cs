@@ -16,6 +16,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly WorkspaceAgentService _workspaceAgent = new();
     private bool _agentContinuationAvailable;
     private string _workspacePath = string.Empty;
+    private bool _workspaceAgentEnabled;
     private CancellationTokenSource? _generationCancellation;
     private ChatConversation? _currentConversation;
     private string _prompt = string.Empty;
@@ -56,6 +57,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         get => _workspacePath;
         private set { _workspacePath = value; _workspaceAgent.WorkspacePath = value; OnPropertyChanged(); }
+    }
+    public bool WorkspaceAgentEnabled
+    {
+        get => _workspaceAgentEnabled;
+        set { if (_workspaceAgentEnabled == value) return; _workspaceAgentEnabled = value; OnPropertyChanged(); }
     }
     public bool AgentContinuationAvailable
     {
@@ -160,10 +166,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         try
         {
             AgentContinuationAvailable = false;
-            var nextPrompt = string.IsNullOrWhiteSpace(WorkspacePath)
-                ? text
-                : "[CHASE_WORKSPACE]\\nA felhasználó által kiválasztott projektmappa: " + WorkspacePath +
-                  "\\nA mappában dolgozhatsz a CHASE_FILE és az engedélyezett CHASE_COMMAND eszközökkel. A feladatot folytasd önállóan, amíg kész nem lesz vagy valódi akadályba ütközöl.\\nFelhasználói kérés: " + text;
+            var nextPrompt = WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)
+                ? "[CHASE_WORKSPACE]\\nA felhasználó által kiválasztott projektmappa: " + WorkspacePath +
+                  "\\nA felhasználó kifejezetten engedélyezte a YOLO fejlesztői módot. A mappában dolgozhatsz a CHASE_FILE és az engedélyezett CHASE_COMMAND eszközökkel. A feladatot folytasd önállóan, amíg kész nem lesz vagy valódi akadályba ütközöl.\\nFelhasználói kérés: " + text
+                : text;
             var completedNaturally = false;
             var toolTurns = 0;
             string response = string.Empty;
