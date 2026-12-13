@@ -378,6 +378,7 @@ private fun ChaseApp() {
     var showGitHub by remember { mutableStateOf(false) }
     var showSkills by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var helloWakeEnabled by remember { mutableStateOf(context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
     var activeSkillId by remember { mutableStateOf("") }
     var activeSkillProjectContext by remember { mutableStateOf("") }
     var pendingCodeExport by remember { mutableStateOf<CodeExportBlock?>(null) }
@@ -449,6 +450,19 @@ private fun ChaseApp() {
     }
     val microphonePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { voiceAutoListen = true; startVoiceRecognition() } else { voiceAutoListen = false; voiceMode = false; status = "A mikrofonengedély nélkül a hangbevitel nem használható." }
+    }
+
+    val helloWakePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            runCatching {
+                context.startForegroundService(Intent(context, HelloChaseWakeService::class.java))
+                context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).edit().putBoolean("enabled", true).apply()
+                helloWakeEnabled = true
+                status = "Hello Chase ébresztő elindítva. A mikrofon aktív marad, amíg le nem állítod."
+            }.onFailure { status = "A Hello Chase nem indítható: " + (it.message ?: "ismeretlen hiba") }
+        } else {
+            status = "A Hello Chase működéséhez mikrofonengedély szükséges."
+        }
     }
 
     var ttsReady by remember { mutableStateOf(false) }
@@ -875,6 +889,27 @@ You also have bounded Python screen automation. For a requested screen task, emi
             title = { Text("CHASE AI · Beállítások") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Hello Chase ébresztő")
+                    Text("A képernyő lezárása mellett is figyeli a kimondott ébresztőszót, ha a telefon támogatja a helyi magyar beszédfelismerést. A mikrofon használatát folyamatos értesítés jelzi.")
+                    TextButton(onClick = {
+                        if (helloWakeEnabled) {
+                            context.stopService(Intent(context, HelloChaseWakeService::class.java))
+                            context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).edit().putBoolean("enabled", false).apply()
+                            helloWakeEnabled = false
+                            status = "Hello Chase ébresztő leállítva."
+                        } else if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            runCatching {
+                                context.startForegroundService(Intent(context, HelloChaseWakeService::class.java))
+                                context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).edit().putBoolean("enabled", true).apply()
+                                helloWakeEnabled = true
+                                status = "Hello Chase ébresztő elindítva."
+                            }.onFailure { status = "A Hello Chase nem indítható: " + (it.message ?: "ismeretlen hiba") }
+                        } else {
+                            helloWakePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                        }
+                    }) { Text(if (helloWakeEnabled) "Hello Chase leállítása" else "Hello Chase bekapcsolása") }
+                    Text("Ha felismeri a megszólítást, értesítést küld; az értesítésre koppintva nyílik meg a CHASE. A rendszer energiatakarékossága vagy a hiányzó magyar offline nyelvi csomag korlátozhatja.")
+                    Divider()
                     Text("Köszönjük, hogy használod a CHASE AI-t. Ha szeretnéd támogatni a fejlesztést, itt önkéntesen megteheted.")
                     TextButton(onClick = {
                         runCatching {
