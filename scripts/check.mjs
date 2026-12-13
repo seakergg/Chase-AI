@@ -551,3 +551,9 @@ if (!agentResumeVm.includes('AgentContinuationAvailable && WorkspaceAgentEnabled
   console.error('Windows Autopilot resume is missing explicit workspace/YOLO reauthorization.');
   process.exitCode = 1;
 }
+
+// Autopilot refuses to start without an existing user-selected workspace.
+if (!agentResumeVm.includes('WorkspaceAgentEnabled && (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))') || !agentResumeVm.includes('Autopilot előtt válassz egy létező fejlesztési munkamappát')) {
+  console.error('Windows Autopilot is missing the selected-workspace preflight.');
+  process.exitCode = 1;
+}
