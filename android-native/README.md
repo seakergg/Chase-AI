@@ -72,3 +72,10 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 - The Automation edition bundles Python 3.11 using Chaquopy and declares an Android AccessibilityService. The user must explicitly enable CHASE's service in Android Settings.
 - It exposes visible non-password labels and supports coordinate taps, ordinary focused-field text entry and Back navigation. Password, passcode, OTP, recovery-code and payment credentials must be entered by the user in the official app/site flow.
 - OAuth consent, MFA, CAPTCHA, permission prompts and security checks remain user-controlled. The Python task interface is deliberately bounded; it is not a general-purpose unrestricted Python runtime.
+
+## Explicit screen-automation opt-in
+- Screen automation is off by default. The app does not open Android Accessibility settings automatically.
+- The first time CHASE needs screen automation, it displays a separate in-app explanation and asks the user to continue. Only after confirmation does it open Android's Accessibility settings; the user must enable CHASE there as a second, system-controlled step.
+- The service checks a separate app opt-in preference when connecting and disables itself if the user has not confirmed inside CHASE. Python screen tasks are not run unless both the app opt-in is present and the Android service is connected.
+- Declining the prompt leaves screen automation disabled. The user can later start the flow from Settings -> Képernyővezérlés.
+- This opt-in improves transparency and ensures the feature is not active by default. It does not guarantee Play Protect approval; Google independently evaluates app behavior and distribution reputation.

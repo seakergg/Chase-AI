@@ -385,6 +385,7 @@ private fun ChaseApp() {
     var showGitHub by remember { mutableStateOf(false) }
     var showSkills by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showScreenAutomationPermissionDialog by remember { mutableStateOf(false) }
     var showThinkingAvatar by remember { mutableStateOf(context.getSharedPreferences("chase-ui", Context.MODE_PRIVATE).getBoolean("show-thinking-avatar", true)) }
     var helloWakeEnabled by remember { mutableStateOf(context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
     var activeSkillId by remember { mutableStateOf("") }
@@ -637,7 +638,18 @@ $screenAutomationInstruction
                                                 }
                                                 val toolResults = mutableListOf<String>()
                                                 if (pythonTask != null) {
-                                                    val result = runCatching { pythonRuntime.run(pythonTask) }.fold({ it }, { "Python-automatizálás leállt: " + (it.message ?: "ismeretlen hiba") })
+                                                    val screenAutomationOptedIn = context.getSharedPreferences("chase-screen-automation", Context.MODE_PRIVATE)
+                                                        .getBoolean("enabled", false)
+                                                    val result = when {
+                                                        !screenAutomationOptedIn -> {
+                                                            showScreenAutomationPermissionDialog = true
+                                                            "A képernyővezérlés alapértelmezetten ki van kapcsolva. A felhasználó külön engedélyezését kértük; várd meg, amíg az Android Kisegítő lehetőségek beállításaiban bekapcsolja, majd a feladat folytatható."
+                                                        }
+                                                        AutomationAccessibilityService.instance == null ->
+                                                            "A CHASE képernyővezérlése még nincs engedélyezve az Android Kisegítő lehetőségek beállításaiban. Kérd meg a felhasználót, hogy ott kapcsolja be, majd folytassa a feladatot."
+                                                        else -> runCatching { pythonRuntime.run(pythonTask) }
+                                                            .fold({ it }, { "Python-automatizálás leállt: " + (it.message ?: "ismeretlen hiba") })
+                                                    }
                                                     toolResults += "Python eredmény: " + result
                                                 }
                                                 if (changes.isNotEmpty()) {
@@ -958,6 +970,12 @@ $screenAutomationInstruction
                         })
                     }
                     Divider()
+                    Text("Képernyővezérlés")
+                    Text("Alapértelmezetten kikapcsolva. Csak külön jóváhagyás után nyitjuk meg az Android Kisegítő lehetőségek beállításait. A rendszerengedély lehetővé teszi a képernyő tartalmának olvasását és a felületen végzett műveleteket.")
+                    TextButton(onClick = { showScreenAutomationPermissionDialog = true }) {
+                        Text("Képernyővezérlés engedélyezése…")
+                    }
+                    Divider()
                     Text("Hello Chase ébresztő")
                     Text("A képernyő lezárása mellett is figyeli a kimondott ébresztőszót, ha a telefon támogatja a helyi magyar beszédfelismerést. A mikrofon használatát folyamatos értesítés jelzi.")
                     TextButton(onClick = {
@@ -986,6 +1004,30 @@ $screenAutomationInstruction
                 }
             },
             confirmButton = { TextButton(onClick = { showSettings = false }) { Text("Bezárás") } }
+        )
+        if (showScreenAutomationPermissionDialog) AlertDialog(
+            onDismissRequest = { showScreenAutomationPermissionDialog = false },
+            title = { Text("Képernyővezérlés engedélyezése?") },
+            text = {
+                Text("A CHASE csak a jóváhagyásod után nyitja meg az Android Kisegítő lehetőségek beállításait. Ha ott is bekapcsolod, az alkalmazás hozzáférhet az aktív képernyő látható tartalmához, és a nevedben műveleteket végezhet. Alapértelmezetten kikapcsolva marad.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showScreenAutomationPermissionDialog = false
+                    context.getSharedPreferences("chase-screen-automation", Context.MODE_PRIVATE)
+                        .edit().putBoolean("enabled", true).apply()
+                    runCatching {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }.onFailure {
+                        context.getSharedPreferences("chase-screen-automation", Context.MODE_PRIVATE)
+                            .edit().putBoolean("enabled", false).apply()
+                        status = "Az Android Kisegítő lehetőségek beállításai nem nyithatók meg."
+                    }
+                }) { Text("Tovább a beállításokhoz") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showScreenAutomationPermissionDialog = false }) { Text("Mégse") }
+            }
         )
     }
 }

@@ -18,6 +18,13 @@ class AutomationAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        val explicitlyEnabled = getSharedPreferences("chase-screen-automation", MODE_PRIVATE)
+            .getBoolean("enabled", false)
+        if (!explicitlyEnabled) {
+            // Accessibility services must remain opt-in inside CHASE as well as in Android Settings.
+            disableSelf()
+            return
+        }
         instance = this
         serviceInfo = serviceInfo.apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
