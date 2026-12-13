@@ -1,5 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="CHASE AI – Automatizálás">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:label="CHASE AI – Automatizálás"
+        tools:replace="android:label">
         <service
             android:name=".AutomationAccessibilityService"
             android:label="CHASE képernyővezérlés"
