@@ -41,26 +41,50 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
-      - name: Build debug APK
+      - name: Build Standard debug APK (no AccessibilityService)
         working-directory: android-native
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleStandardDebug
 
-      - name: Upload debug APK
+      - name: Upload Standard installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: chase-android-debug
-          path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          name: chase-android-standard
+          path: android-native/app/build/outputs/apk/standard/debug/app-standard-debug.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Build unsigned release APK
+      - name: Build Automation debug APK
         working-directory: android-native
-        run: gradle --no-daemon :app:assembleRelease
+        run: gradle --no-daemon :app:assembleAutomationDebug
 
-      - name: Upload unsigned release APK
+      - name: Upload Automation APK
         uses: actions/upload-artifact@v4
         with:
-          name: chase-android-release-unsigned
-          path: android-native/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: chase-android-automation
+          path: android-native/app/build/outputs/apk/automation/debug/app-automation-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Standard release APK
+        working-directory: android-native
+        run: gradle --no-daemon :app:assembleStandardRelease
+
+      - name: Upload unsigned Standard release
+        uses: actions/upload-artifact@v4
+        with:
+          name: chase-android-standard-release-unsigned
+          path: android-native/app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Automation release APK
+        working-directory: android-native
+        run: gradle --no-daemon :app:assembleAutomationRelease
+
+      - name: Upload unsigned Automation release
+        uses: actions/upload-artifact@v4
+        with:
+          name: chase-android-automation-release-unsigned
+          path: android-native/app/build/outputs/apk/automation/release/app-automation-release-unsigned.apk
           if-no-files-found: error
           retention-days: 14

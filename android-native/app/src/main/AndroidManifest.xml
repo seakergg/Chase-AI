@@ -15,17 +15,5 @@
             android:name=".HelloChaseWakeService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
-        <service
-            android:name=".AutomationAccessibilityService"
-            android:label="CHASE képernyővezérlés"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/chase_accessibility_service" />
-        </service>
     </application>
 </manifest>

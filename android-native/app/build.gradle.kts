@@ -18,8 +18,8 @@ android {
         applicationId = "ai.chase.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.4.2"
+        versionCode = 6
+        versionName = "0.4.3"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         externalNativeBuild {
             cmake {
@@ -34,6 +34,19 @@ android {
             }
         }
     }
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            buildConfigField("boolean", "SCREEN_AUTOMATION_ENABLED", "false")
+        }
+        create("automation") {
+            dimension = "edition"
+            applicationIdSuffix = ".automation"
+            versionNameSuffix = "-automation"
+            buildConfigField("boolean", "SCREEN_AUTOMATION_ENABLED", "true")
+        }
+    }
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
@@ -45,7 +58,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")

@@ -568,9 +568,12 @@ private fun ChaseApp() {
                                             messages.add(ChatMessage(false, ""))
                                             val mainHandler = Handler(Looper.getMainLooper())
                                             val baseInstruction = ChaseSkills.all.firstOrNull { it.id == activeSkillId }?.systemInstruction.orEmpty()
-                                            val yoloInstruction = if (activeSkillId == "programming" && yoloMode) """
-YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit each complete replacement as exactly <CHASE_FILE path="relative/path"> followed by the full UTF-8 text content and </CHASE_FILE>. Do not wrap these markers in a code fence. Never emit more than ten files, each under 512 KB. Use only relative paths inside the selected workspace. Do not request approval for these tagged file writes. Never request or emit deletions, shell commands, credential changes, secret/key files, .git paths, or GitHub commits. If the required source context is missing, ask for it instead of inventing files. Outside tagged blocks, explain what you changed.
+                                            val screenAutomationInstruction = if (BuildConfig.SCREEN_AUTOMATION_ENABLED) """
 You also have bounded Python screen automation. For a requested screen task, emit one <CHASE_PYTHON> block using only screen(), tap(x,y), type_text(text), back(), wait(seconds), continue_task(), print(...), and range(n) (capped at 40). screen() returns visible non-password UI text and clickable element center coordinates. Inspect screen() before tapping; call continue_task() before each action. Never read or fill password, passcode, OTP, recovery-code or payment fields. For OAuth, open the official provider flow and let the user enter credentials and complete MFA; continue only after the user authenticates. Never bypass consent, CAPTCHA, MFA, permission prompts or security checks. Stop and ask the user if a credential, decision, or irreversible/security-sensitive action is needed. No more than 40 actions per run.
+""" else "Screen automation is not available in this Standard edition. Do not emit CHASE_PYTHON tasks; use the file-workspace tools only."
+                                            val yoloInstruction = if (activeSkillId == "programming" && yoloMode) """
+YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit each complete replacement as exactly <CHASE_FILE path="relative/path"> followed by the full UTF-8 text content and </CHASE_FILE>. Do not wrap these markers in a code fence. Never emit more than ten files, each under 512 KB. Use only relative paths inside the selected workspace. Do not request approval for these tagged file writes. Never emit deletions, shell commands, credential changes, secret/key files, .git paths, or GitHub commits. If the required source context is missing, ask for it instead of inventing files. Outside tagged blocks, explain what you changed.
+$screenAutomationInstruction
 """ else ""
                                             val systemInstruction = ChasePersona.systemInstruction + "\n\n" + baseInstruction + "\n\n" + yoloInstruction
                                             val requestText = if (activeSkillId == "programming" && activeSkillProjectContext.isNotBlank()) {
@@ -621,7 +624,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                                 if (activeSkillId == "programming" && yoloMode)
                                                     turnResponse = ChaseProjectMemory.extractAndSave(context, turnResponse)
                                                 agentOutput.append(turnResponse)
-                                                val pythonTask = if (activeSkillId == "programming" && yoloMode) parseYoloPythonBlock(turnResponse) else null
+                                                val pythonTask = if (activeSkillId == "programming" && yoloMode && BuildConfig.SCREEN_AUTOMATION_ENABLED) parseYoloPythonBlock(turnResponse) else null
                                                 val changes = if (activeSkillId == "programming" && yoloMode) parseYoloFileChanges(turnResponse) else emptyList()
                                                 if (pythonTask == null && changes.isEmpty()) {
                                                     if (activeSkillId == "programming" && yoloMode && !reviewPassStarted) {
@@ -880,6 +883,7 @@ You also have bounded Python screen automation. For a requested screen task, emi
                                 Column(Modifier.weight(1f)) {
                                     Text("YOLO mód", style = MaterialTheme.typography.titleSmall)
                                     Text("A CHASE jóváhagyás nélkül alkalmazza a megjelölt fájlmódosításokat. Biztonsági mentést készít; nem töröl és nem futtat parancsokat.", style = MaterialTheme.typography.bodySmall)
+                                    if (!BuildConfig.SCREEN_AUTOMATION_ENABLED) Text("Más alkalmazások képernyővezérlése ebben a kiadásban nincs bekapcsolva.", style = MaterialTheme.typography.bodySmall)
                                 }
                                 Switch(checked = yoloMode, onCheckedChange = {
                                     yoloMode = it
