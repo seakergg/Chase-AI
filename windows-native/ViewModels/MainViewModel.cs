@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Microsoft.Win32;
@@ -37,6 +38,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RenameChatCommand = new RelayCommand(RenameCurrentChat, () => !IsBusy && CurrentConversation is not null && !string.IsNullOrWhiteSpace(RenameTitle));
         SelectWorkspaceCommand = new RelayCommand(SelectWorkspace, () => !IsBusy);
         ContinueAgentCommand = new RelayCommand(ContinueAgent, () => !IsBusy && AgentContinuationAvailable && WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath));
+        ProgrammingModeCommand = new RelayCommand(EnableProgrammingMode, () => !IsBusy);
+        OpenWorkspaceCommand = new RelayCommand(OpenWorkspace, () => !IsBusy && !string.IsNullOrWhiteSpace(WorkspacePath) && Directory.Exists(WorkspacePath));
         FilteredConversations = CollectionViewSource.GetDefaultView(Conversations);
         FilteredConversations.Filter = FilterConversation;
         foreach (var conversation in ChatHistoryStore.Load()) Conversations.Add(conversation);
@@ -54,6 +57,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ICommand RenameChatCommand { get; }
     public ICommand SelectWorkspaceCommand { get; }
     public ICommand ContinueAgentCommand { get; }
+    public ICommand ProgrammingModeCommand { get; }
+    public ICommand OpenWorkspaceCommand { get; }
     public bool ShowThinkingAvatar
     {
         get => _showThinkingAvatar;
@@ -62,7 +67,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string WorkspacePath
     {
         get => _workspacePath;
-        private set { _workspacePath = value; _workspaceAgent.WorkspacePath = value; OnPropertyChanged(); (ContinueAgentCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
+        private set { _workspacePath = value; _workspaceAgent.WorkspacePath = value; OnPropertyChanged(); (ContinueAgentCommand as RelayCommand)?.NotifyCanExecuteChanged(); (OpenWorkspaceCommand as RelayCommand)?.NotifyCanExecuteChanged(); }
     }
     public bool WorkspaceAgentEnabled
     {
@@ -130,6 +135,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             (RenameChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             (SelectWorkspaceCommand as RelayCommand)?.NotifyCanExecuteChanged();
             (ContinueAgentCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (ProgrammingModeCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (OpenWorkspaceCommand as RelayCommand)?.NotifyCanExecuteChanged();
         }
     }
 
@@ -276,6 +283,33 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _generationCancellation?.Dispose();
             _generationCancellation = null;
             IsBusy = false;
+        }
+    }
+
+    private void EnableProgrammingMode()
+    {
+        if (IsBusy) return;
+        if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))
+        {
+            SelectWorkspace();
+            if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath)) return;
+        }
+        WorkspaceAgentEnabled = true;
+        Status = "Programozási Autopilot bekapcsolva · a következő kérés a kiválasztott munkamappában dolgozhat.";
+    }
+
+    private void OpenWorkspace()
+    {
+        if (IsBusy || string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath)) return;
+        try
+        {
+            var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
+            start.ArgumentList.Add(WorkspacePath);
+            Process.Start(start);
+        }
+        catch (Exception error)
+        {
+            Status = "A munkamappa nem nyitható meg: " + error.Message;
         }
     }
 
