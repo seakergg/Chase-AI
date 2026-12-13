@@ -204,7 +204,7 @@ public sealed class WorkspaceAgentService
     {
         var root = Path.GetFullPath(WorkspacePath);
         RejectReparsePoint(root);
-        var changes = new List<(string Path, byte[] Content)>();
+        var changes = new List<(string Path, string Relative, byte[] Content, byte[]? Original)>();
         foreach (var match in matches)
         {
             var relative = match.Groups[1].Value.Trim();
@@ -218,35 +218,84 @@ public sealed class WorkspaceAgentService
             if (bytes.Contains((byte)0)) throw new InvalidOperationException("Bináris fájl nem írható automatikusan.");
             if (changes.Any(x => string.Equals(x.Path, target, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("Ugyanaz a fájl többször szerepel a módosítások között.");
-            changes.Add((target, bytes));
+
+            byte[]? original = null;
+            if (File.Exists(target))
+            {
+                RejectPathAncestors(target);
+                original = File.ReadAllBytes(target);
+                if (original.Length > MaxFileBytes || original.Contains((byte)0))
+                    throw new InvalidOperationException("A meglévő fájl túl nagy vagy bináris; nem írjuk felül.");
+            }
+            changes.Add((target, relative, bytes, original));
         }
 
+        // Prepare every backup and temporary file before replacing anything.
         var backupBase = Path.Combine(root, ".chase-backups");
         if (Directory.Exists(backupBase)) RejectReparsePoint(backupBase);
-        var backupRoot = Path.Combine(backupBase, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
-        var updated = 0;
-        var created = 0;
-        foreach (var change in changes)
+        Directory.CreateDirectory(backupBase);
+        RejectReparsePoint(backupBase);
+        var backupRoot = Path.Combine(backupBase, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
+        var staged = new List<(string Target, string Temp)>();
+        var applied = new List<(string Target, byte[]? Original)>();
+        try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(change.Path)!);
-            if (File.Exists(change.Path))
+            foreach (var change in changes)
             {
-                var old = File.ReadAllBytes(change.Path);
-                if (old.Length > MaxFileBytes || old.Contains((byte)0))
-                    throw new InvalidOperationException("A meglévő fájl túl nagy vagy bináris; nem írjuk felül.");
-                var relative = Path.GetRelativePath(root, change.Path);
-                var backup = Path.Combine(backupRoot, relative) + ".bak";
-                Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
-                File.Copy(change.Path, backup, true);
-                updated++;
+                Directory.CreateDirectory(Path.GetDirectoryName(change.Path)!);
+                RejectPathAncestors(change.Path);
+                if (change.Original is not null)
+                {
+                    var backup = Path.Combine(backupRoot, change.Relative.Replace('/', Path.DirectorySeparatorChar)) + ".bak";
+                    Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+                    File.WriteAllBytes(backup, change.Original);
+                }
+                var temp = change.Path + ".chase-tmp";
+                if (File.Exists(temp)) throw new IOException("Egy korábbi ideiglenes CHASE fájl már létezik: " + change.Relative);
+                File.WriteAllBytes(temp, change.Content);
+                staged.Add((change.Path, temp));
             }
-            else created++;
 
-            var temp = change.Path + ".chase-tmp";
-            File.WriteAllBytes(temp, change.Content);
-            File.Move(temp, change.Path, true);
+            foreach (var item in staged)
+            {
+                var original = changes.First(change => string.Equals(change.Path, item.Target, StringComparison.OrdinalIgnoreCase)).Original;
+                File.Move(item.Temp, item.Target, true);
+                applied.Add((item.Target, original));
+            }
         }
-        return $"Fájlmódosítások kész: {created} új, {updated} frissített fájl. Biztonsági mentések: .chase-backups.";
+        catch (Exception applyError)
+        {
+            var rollbackErrors = new List<string>();
+            foreach (var item in applied.AsEnumerable().Reverse())
+            {
+                try
+                {
+                    if (item.Original is null) File.Delete(item.Target);
+                    else
+                    {
+                        var rollbackTemp = item.Target + ".chase-rollback";
+                        File.WriteAllBytes(rollbackTemp, item.Original);
+                        File.Move(rollbackTemp, item.Target, true);
+                    }
+                }
+                catch (Exception rollbackError)
+                {
+                    rollbackErrors.Add(Path.GetFileName(item.Target) + ": " + rollbackError.Message);
+                }
+            }
+            foreach (var item in staged)
+            {
+                try { if (File.Exists(item.Temp)) File.Delete(item.Temp); } catch { }
+            }
+            var detail = rollbackErrors.Count == 0
+                ? "A részleges módosításokat visszaállítottuk."
+                : "FIGYELEM: néhány fájl visszaállítása nem sikerült: " + string.Join("; ", rollbackErrors);
+            throw new IOException("A fájlmódosítási tranzakció megszakadt. " + detail + " Eredeti hiba: " + applyError.Message, applyError);
+        }
+
+        var updated = changes.Count(change => change.Original is not null);
+        var created = changes.Count - updated;
+        return $"Fájlmódosítások kész: {created} új, {updated} frissített fájl. A módosítások előkészítve, biztonsági mentések: .chase-backups.";
     }
 
     private static void RejectReparsePoint(string path)
