@@ -169,6 +169,8 @@ public sealed class WorkspaceAgentService
             throw new InvalidOperationException("A fájl relatív útvonala kötelező.");
         }
         ValidateRelativePath(relative);
+        if (relative.Split('/').Any(IsExcludedPath))
+            throw new InvalidOperationException("A megadott útvonal kizárt biztonsági vagy generált elemet tartalmaz.");
         var target = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
         var relativeToRoot = Path.GetRelativePath(root, target);
         if (Path.IsPathRooted(relativeToRoot) || relativeToRoot == ".." ||
