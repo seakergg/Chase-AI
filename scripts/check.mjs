@@ -660,3 +660,30 @@ for (const [label, ok] of [
     process.exitCode = 1;
   }
 }
+
+
+// Windows sidebar actions must no longer advertise unfinished, disabled placeholders.
+const windowsNavigationVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsNavigationXaml = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['programming mode command', windowsNavigationVm.includes('ProgrammingModeCommand = new RelayCommand(EnableProgrammingMode')],
+  ['programming mode enables workspace agent', windowsNavigationVm.includes('WorkspaceAgentEnabled = true')],
+  ['workspace opens in Explorer', windowsNavigationVm.includes('new ProcessStartInfo("explorer.exe")') && windowsNavigationVm.includes('start.ArgumentList.Add(WorkspacePath)')],
+  ['programming sidebar button is active', windowsNavigationXaml.includes('Command="{Binding ProgrammingModeCommand}"') && windowsNavigationXaml.includes('Content="Programozási Autopilot"')],
+  ['files sidebar button is active', windowsNavigationXaml.includes('Command="{Binding OpenWorkspaceCommand}"') && windowsNavigationXaml.includes('Content="Fájlok megnyitása"')],
+  ['no disabled navigation placeholders remain', !windowsNavigationXaml.includes('IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik"')]
+]) {
+  if (!ok) {
+    console.error('Windows navigation is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
+// Agent prompts and local project memory must use actual line breaks, not visible backslash-n text.
+const androidMemoryPrompt = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/ChaseProjectMemory.kt', 'utf8');
+if (windowsNavigationVm.includes('PLANNER_AND_IMPLEMENTER]\\\\n') ||
+    androidMainActivity.includes('PLANNER_AND_IMPLEMENTER]\\\\n') ||
+    androidMemoryPrompt.includes('PERSISTENT_WORKSPACE_MEMORY]\\\\n')) {
+  console.error('Agent prompts contain double-escaped newline markers.');
+  process.exitCode = 1;
+}
