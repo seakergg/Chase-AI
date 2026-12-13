@@ -18,9 +18,10 @@ After a workflow completes, open the repository's **Actions** tab, select the la
 
 - `chase-android-debug`: installable development APK for device testing.
 - `chase-android-release-unsigned`: optimized but **unsigned** release APK; it is not ready for Play Store submission.
-- `chase-windows-x64-portable`: self-contained Windows x64 publish folder; .NET does not need to be installed separately.
+- `seakr-setup-exe`: one-file Hungarian Windows installer (`seakr-setup.exe`) bundling the app and .NET runtime; installs per-user and adds Start menu/uninstall entries.
+- `chase-windows-x64-single-file`: the standalone `CHASE.Windows.exe` without the installer wrapper.
 
-Artifacts are temporary workflow downloads (14-day retention), not permanent GitHub Releases. The Windows package is currently an unpackaged portable app, not an MSIX/MS Store submission package.
+Artifacts are temporary workflow downloads (14-day retention), not permanent GitHub Releases. The Windows installer is currently unsigned and is not an MSIX/MS Store submission package. Windows may show an unknown-publisher warning until code signing is configured.
 
 ## Android setup and limitations
 
