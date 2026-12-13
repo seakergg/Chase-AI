@@ -42,9 +42,8 @@ def run(source, bridge):
     def wait(seconds=1):
         time.sleep(max(0, min(float(seconds), 5)))
     def continue_task():
-        steps[0] += 1
-        if steps[0] > 20: raise RuntimeError("Egy futás legfeljebb 20 lépést végezhet.")
-        return steps[0]
+        if steps[0] >= 20: raise RuntimeError("A feladat elérte a 20 műveletes korlátot.")
+        return steps[0] + 1
     safe = {
         "screen": screen, "tap": tap, "type_text": type_text, "back": back,
         "wait": wait, "continue_task": continue_task,
