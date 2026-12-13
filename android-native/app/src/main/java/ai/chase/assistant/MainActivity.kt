@@ -39,6 +39,11 @@ data class ChatMessage(val fromUser: Boolean, val text: String)
 
 private data class CodeExportBlock(val extension: String, val source: String)
 
+private fun parseYoloPythonBlock(text: String): String? {
+    val match = Regex("""<CHASE_PYTHON>\\s*([\\s\\S]*?)\\s*</CHASE_PYTHON>""").find(text) ?: return null
+    return match.groupValues[1].takeIf { it.isNotBlank() && it.length <= 12000 }
+}
+
 private fun requestedCountLimit(text: String): Int? {
     if (!Regex("(?i)számolj\\s+el").containsMatchIn(text)) return null
     if (Regex("(?i)(ezerig|1000\\s*-?ig)").containsMatchIn(text)) return 1000
@@ -357,6 +362,7 @@ private fun ChaseApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val library = remember { ModelLibrary(context) }
     val history = remember { ChatHistoryStore(context) }
+    val pythonRuntime = remember { ChasePythonRuntime(context) }
     val engine = remember { runCatching { LlamaCppEngine() }.getOrNull() }
     val messages = remember {
         mutableStateListOf<ChatMessage>().apply { addAll(history.load()) }
@@ -510,7 +516,8 @@ private fun ChaseApp() {
                                             val mainHandler = Handler(Looper.getMainLooper())
                                             val baseInstruction = ChaseSkills.all.firstOrNull { it.id == activeSkillId }?.systemInstruction.orEmpty()
                                             val yoloInstruction = if (activeSkillId == "programming" && yoloMode) """
-YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit each complete replacement as exactly <CHASE_FILE path="relative/path"> followed by the full UTF-8 text content and </CHASE_FILE>. Do not wrap these markers in a code fence. Never emit more than five files, each under 256 KB. Use only relative paths inside the selected workspace. Do not request approval for these tagged file writes. Never request or emit deletions, shell commands, scripts to execute, credential changes, secret/key files, .git paths, or GitHub commits. If the required source context is missing, ask for it instead of inventing files. Outside tagged blocks, explain what you changed.
+YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit each complete replacement as exactly <CHASE_FILE path="relative/path"> followed by the full UTF-8 text content and </CHASE_FILE>. Do not wrap these markers in a code fence. Never emit more than five files, each under 256 KB. Use only relative paths inside the selected workspace. Do not request approval for these tagged file writes. Never request or emit deletions, shell commands, credential changes, secret/key files, .git paths, or GitHub commits. If the required source context is missing, ask for it instead of inventing files. Outside tagged blocks, explain what you changed.
+You also have bounded Python screen automation. For a requested screen task, emit one <CHASE_PYTHON> block using only screen(), tap(x,y), type_text(text), back(), wait(seconds), continue_task(), print(...), and range(n) (capped at 20). screen() returns visible non-password UI text and clickable element center coordinates. Inspect screen() before tapping; call continue_task() before each action. Never read or fill password, passcode, OTP, recovery-code or payment fields. For OAuth, open the official provider flow and let the user enter credentials and complete MFA; continue only after the user authenticates. Never bypass consent, CAPTCHA, MFA, permission prompts or security checks. Stop and ask the user if a credential, decision, or irreversible/security-sensitive action is needed. No more than 20 actions per run.
 """ else ""
                                             val systemInstruction = baseInstruction + yoloInstruction
                                             val requestText = if (activeSkillId == "programming" && activeSkillProjectContext.isNotBlank()) {
@@ -554,6 +561,13 @@ YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit ea
                                             mainHandler.post { queueSpeechChunks(force = true) }
                                             var displayedResponse = finalResponse
                                             if (activeSkillId == "programming" && yoloMode) {
+                                                val pythonTask = parseYoloPythonBlock(finalResponse)
+                                                if (pythonTask != null) {
+                                                    val automationResult = runCatching { pythonRuntime.run(pythonTask) }
+                                                        .fold({ it }, { "A Python-automatizálás leállt: " + (it.message ?: "ismeretlen hiba") })
+                                                    status = automationResult
+                                                    displayedResponse += "\n\nKépernyő-automatizálás: " + automationResult
+                                                }
                                                 val changes = parseYoloFileChanges(finalResponse)
                                                 if (changes.isNotEmpty()) {
                                                     val applyResult = runCatching { withContext(Dispatchers.IO) { applyYoloFileChanges(context, changes) } }
@@ -686,6 +700,10 @@ YOLO MODE IS ENABLED BY THE USER. When you need to change project files, emit ea
                         TextButton(onClick = { showGitHub = !showGitHub; showFiles = false; showSkills = false }) { Text(if (showGitHub) "Chat" else "GitHub") }
                         TextButton(onClick = { showFiles = !showFiles; showGitHub = false; showSkills = false }) { Text(if (showFiles) "Chat" else "Fájlok") }
                         TextButton(onClick = { showSkills = !showSkills; showGitHub = false; showFiles = false }) { Text(if (showSkills) "Chat" else "Skillek") }
+                        TextButton(onClick = {
+                            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            status = "Engedélyezd a CHASE képernyővezérlést az Android Kisegítő lehetőségek beállításaiban."
+                        }) { Text("Képernyő") }
                         TextButton(onClick = {
                             val enableVoice = !voiceMode
                             voiceMode = enableVoice
