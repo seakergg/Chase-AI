@@ -1,0 +1,43 @@
+<UserControl x:Class="Chase.Windows.Controls.ThinkingCloudAvatar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="56" Height="56" SnapsToDevicePixels="True">
+  <UserControl.Resources>
+    <Storyboard x:Key="Pulse" RepeatBehavior="Forever" AutoReverse="True">
+      <DoubleAnimation Storyboard.TargetName="Core" Storyboard.TargetProperty="Opacity" From="0.45" To="1" Duration="0:0:1.4"/>
+      <DoubleAnimation Storyboard.TargetName="Halo" Storyboard.TargetProperty="Opacity" From="0.15" To="0.55" Duration="0:0:2.1"/>
+    </Storyboard>
+  </UserControl.Resources>
+  <Grid>
+    <Canvas Width="56" Height="56">
+      <Ellipse x:Name="Halo" Canvas.Left="8" Canvas.Top="8" Width="40" Height="40" Stroke="#5563E4FF" StrokeThickness="1.2"/>
+      <Line X1="28" Y1="7" X2="13" Y2="19" Stroke="#FF63E4FF" StrokeThickness="1.1" Opacity=".7"/>
+      <Line X1="28" Y1="7" X2="43" Y2="17" Stroke="#FFA78BFA" StrokeThickness="1.1" Opacity=".7"/>
+      <Line X1="13" Y1="19" X2="7" Y2="34" Stroke="#FF63E4FF" StrokeThickness="1.1" Opacity=".65"/>
+      <Line X1="13" Y1="19" X2="27" Y2="25" Stroke="#FF63E4FF" StrokeThickness="1.1" Opacity=".8"/>
+      <Line X1="43" Y1="17" X2="49" Y2="33" Stroke="#FFA78BFA" StrokeThickness="1.1" Opacity=".65"/>
+      <Line X1="43" Y1="17" X2="27" Y2="25" Stroke="#FFA78BFA" StrokeThickness="1.1" Opacity=".8"/>
+      <Line X1="7" Y1="34" X2="19" Y2="47" Stroke="#FF63E4FF" StrokeThickness="1.1" Opacity=".7"/>
+      <Line X1="49" Y1="33" X2="37" Y2="47" Stroke="#FFA78BFA" StrokeThickness="1.1" Opacity=".7"/>
+      <Line X1="19" Y1="47" X2="28" Y2="52" Stroke="#FF63E4FF" StrokeThickness="1.1" Opacity=".6"/>
+      <Line X1="37" Y1="47" X2="28" Y2="52" Stroke="#FFA78BFA" StrokeThickness="1.1" Opacity=".6"/>
+      <Line X1="27" Y1="25" X2="19" Y2="47" Stroke="#FF63E4FF" StrokeThickness="1" Opacity=".45"/>
+      <Line X1="27" Y1="25" X2="37" Y2="47" Stroke="#FFA78BFA" StrokeThickness="1" Opacity=".45"/>
+      <Line X1="27" Y1="25" X2="28" Y2="52" Stroke="#FF75F0C1" StrokeThickness="1" Opacity=".55"/>
+      <Ellipse Canvas.Left="24" Canvas.Top="3" Width="8" Height="8" Fill="#FF63E4FF"/>
+      <Ellipse Canvas.Left="9" Canvas.Top="15" Width="7" Height="7" Fill="#FF63E4FF"/>
+      <Ellipse Canvas.Left="40" Canvas.Top="13" Width="7" Height="7" Fill="#FFA78BFA"/>
+      <Ellipse Canvas.Left="3" Canvas.Top="30" Width="8" Height="8" Fill="#FF75F0C1"/>
+      <Ellipse Canvas.Left="45" Canvas.Top="29" Width="8" Height="8" Fill="#FF63E4FF"/>
+      <Ellipse Canvas.Left="15" Canvas.Top="43" Width="8" Height="8" Fill="#FFA78BFA"/>
+      <Ellipse Canvas.Left="33" Canvas.Top="43" Width="8" Height="8" Fill="#FF63E4FF"/>
+      <Ellipse Canvas.Left="24" Canvas.Top="48" Width="8" Height="8" Fill="#FF75F0C1"/>
+      <Ellipse x:Name="Core" Canvas.Left="22" Canvas.Top="20" Width="11" Height="11" Fill="#FFEAFBFF" Stroke="#FF63E4FF" StrokeThickness="1.5"/>
+    </Canvas>
+  </Grid>
+  <UserControl.Triggers>
+    <EventTrigger RoutedEvent="Loaded">
+      <BeginStoryboard Storyboard="{StaticResource Pulse}"/>
+    </EventTrigger>
+  </UserControl.Triggers>
+</UserControl>
