@@ -1,5 +1,5 @@
 <Window x:Class="Chase.Windows.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:models="clr-namespace:Chase.Windows.Models"
-        Title="CHASE AI" Height="820" Width="1240" MinHeight="620" MinWidth="900" Background="{StaticResource WindowBackground}" Foreground="{StaticResource PrimaryText}" WindowStartupLocation="CenterScreen">
+        Title="CHASE AI · Intelligent Workspace" Height="900" Width="1460" MinHeight="680" MinWidth="1040" Background="{StaticResource WindowBackground}" Foreground="{StaticResource PrimaryText}" WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <DataTemplate DataType="{x:Type models:ChatMessage}">
       <Border Margin="0,6" Padding="16" CornerRadius="14" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1">
@@ -11,12 +11,17 @@
     </DataTemplate>
   </Window.Resources>
   <Grid Margin="18">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="18" Padding="18" Margin="0,0,16,0">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="252"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="22" Padding="18" Margin="0,0,18,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top">
-          <TextBlock Text="CHASE" FontSize="25" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-          <TextBlock Text="WINDOWS 11" FontSize="10" Foreground="{StaticResource MutedText}" Margin="0,2,0,28"/>
+          <Border Background="#182944" CornerRadius="14" Padding="12" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="CHASE" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+              <TextBlock Text="INTELLIGENT WORKSPACE" FontSize="9" Foreground="{StaticResource MutedText}" Margin="1,3,0,0"/>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="WINDOWS 11  /  PERSONAL AI" FontSize="10" Foreground="{StaticResource MutedText}" Margin="2,0,0,22"/>
           <Button Content="＋ Új beszélgetés" Command="{Binding NewChatCommand}" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <Button Content="Beszélgetés törlése" Command="{Binding DeleteChatCommand}" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <TextBlock Text="BESZÉLGETÉSEK" Foreground="{StaticResource MutedText}" FontSize="10" FontWeight="SemiBold" Margin="2,16,0,6"/>
@@ -28,6 +33,7 @@
           </ListBox>
           <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Programozás" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Fájlok" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button Content="Fejlesztési munkamappa" Command="{Binding SelectWorkspaceCommand}" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <Button Content="Modellbeállítások" Click="Settings_Click" Padding="12,9" HorizontalContentAlignment="Left"/>
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="Preview · 0.2.0" Foreground="{StaticResource MutedText}" FontSize="11"/>
@@ -35,11 +41,19 @@
     </Border>
     <Grid Grid.Column="1">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <StackPanel Grid.Row="0" Margin="4,0,4,16">
-        <TextBlock Text="CHASE AI" FontSize="24" FontWeight="SemiBold"/>
-        <TextBlock x:Name="ProviderStatus" Foreground="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
-      </StackPanel>
-      <Border Grid.Row="1" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="18" Padding="18">
+      <Grid Grid.Row="0" Margin="4,0,4,16">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0">
+          <TextBlock Text="CHASE AI" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource PrimaryText}"/>
+          <TextBlock x:Name="ProviderStatus" Foreground="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
+          <TextBlock Text="{Binding WorkspacePath, StringFormat=Workspace: {0}}" Foreground="{StaticResource AccentBrush}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="Munkamappa" Command="{Binding SelectWorkspaceCommand}" Padding="14,9" Margin="0,0,8,0"/>
+          <Button Content="Folytatás" Command="{Binding ContinueAgentCommand}" Padding="16,9" Background="{StaticResource AccentBrush}" Foreground="#07111F"/>
+        </StackPanel>
+      </Grid>
+      <Border Grid.Row="1" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="22" Padding="20">
         <ListBox ItemsSource="{Binding Messages}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem">
