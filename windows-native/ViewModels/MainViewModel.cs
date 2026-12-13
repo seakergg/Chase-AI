@@ -173,7 +173,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         PersistHistory();
         IsBusy = true;
         _generationCancellation = new CancellationTokenSource(
-            WorkspaceAgentEnabled ? TimeSpan.FromMinutes(45) : TimeSpan.FromMinutes(2));
+            WorkspaceAgentEnabled ? TimeSpan.FromMinutes(90) : TimeSpan.FromMinutes(2));
         Status = WorkspaceAgentEnabled ? "Autopilot · feladat indítása…" : "CHASE válasza készül…";
         try
         {
@@ -186,7 +186,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var toolTurns = 0;
             string response = string.Empty;
             // Windows desktop Autopilot gets a longer bounded run than the Android client.
-            const int maxAgentSteps = 32;
+            const int maxAgentSteps = 64;
             for (var step = 0; step < maxAgentSteps; step++)
             {
                 _generationCancellation.Token.ThrowIfCancellationRequested();
