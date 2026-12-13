@@ -1,8 +1,12 @@
 <Window x:Class="Chase.Windows.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CHASE · Modell és motorteljesítmény" Width="620" Height="590" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Title="CHASE · Modell és motorteljesítmény" Width="660" Height="720" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
         Background="{StaticResource WindowBackground}" Foreground="{StaticResource PrimaryText}">
   <Grid Margin="24">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
     <StackPanel Grid.Row="0" Margin="0,0,0,16">
       <TextBlock Text="CHASE motorbeállítások" FontSize="23" FontWeight="SemiBold"/>
       <TextBlock Text="A Windows-verzió nagyobb modelleket és bővebb kontextust használhat, mint a telefon." Foreground="{StaticResource MutedText}" Margin="0,5,0,0" TextWrapping="Wrap"/>
@@ -14,7 +18,7 @@
     <StackPanel Grid.Row="2" Margin="0,0,0,12">
       <TextBlock Text="Modell neve" Margin="0,0,0,5"/>
       <TextBox x:Name="ModelBox" Padding="10" Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}" BorderBrush="{StaticResource PanelBorder}"/>
-      <TextBlock Text="Erősebb helyi modellhez példa: qwen3:8b. Nagyobb modellekhez több RAM/VRAM kell, és a modellt előbb telepíteni kell az Ollamába." Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      <TextBlock Text="A modell nevét kézzel is átírhatod. Az ajánlás nem tölti le automatikusan a modellt." Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Grid.Row="3" Margin="0,0,0,12">
       <TextBlock Text="Motor teljesítménye" Margin="0,0,0,5"/>
@@ -23,14 +27,21 @@
         <ComboBoxItem Tag="strong" Content="Erős · ajánlott fejlesztéshez"/>
         <ComboBoxItem Tag="maximum" Content="Maximum · hosszabb kontextus és válaszok"/>
       </ComboBox>
-      <TextBlock Text="A profil a kontextusméretet, a válasz tokenkeretét és a generálási beállításokat módosítja. A tényleges intelligenciát elsősorban a kiválasztott modell és a gép hardvere határozza meg." Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"/>
+      <TextBlock Text="A profil a kontextusméretet, a válasz tokenkeretét és a generálási beállításokat módosítja." Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"/>
     </StackPanel>
-    <StackPanel Grid.Row="4" Margin="0,0,0,10">
+    <StackPanel Grid.Row="4" Margin="0,0,0,12">
+      <TextBlock Text="Gép erőforrásai és modellajánlás" FontWeight="SemiBold" Margin="0,0,0,5"/>
+      <TextBlock x:Name="HardwareSummaryText" Text="Erőforrások felmérése…" Foreground="{StaticResource MutedText}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="RecommendationText" Foreground="{StaticResource PrimaryText}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+      <TextBlock x:Name="RecommendationExplanationText" Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+      <Button Content="Ajánlott modell és profil alkalmazása" Click="ApplyRecommendation_Click" HorizontalAlignment="Left" Padding="12,7" Margin="0,8,0,0" Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}" BorderBrush="{StaticResource PanelBorder}"/>
+    </StackPanel>
+    <StackPanel Grid.Row="5" Margin="0,0,0,10">
       <TextBlock Text="API-kulcs (helyi Ollamához hagyd üresen)" Margin="0,0,0,5"/>
       <PasswordBox x:Name="ApiKeyBox" Padding="10" Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}" BorderBrush="{StaticResource PanelBorder}"/>
     </StackPanel>
-    <TextBlock Grid.Row="5" Text="Az API-kulcs Windows DPAPI-val, a jelenlegi Windows-felhasználóhoz kötve tárolódik. A kulcsot nem írjuk a naplóba. Távoli szolgáltatásnál csak HTTPS használható. A nagyobb profilok több memóriát és hosszabb feldolgozási időt igényelhetnek." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" VerticalAlignment="Top" Margin="0,8,0,0"/>
-    <DockPanel Grid.Row="6" LastChildFill="False" Margin="0,16,0,0">
+    <TextBlock Grid.Row="6" Text="Az API-kulcs Windows DPAPI-val, a jelenlegi Windows-felhasználóhoz kötve tárolódik. Távoli szolgáltatásnál csak HTTPS használható. A modellajánlás a RAM-ot, a logikai processzormagokat és az architektúrát veszi figyelembe; a dedikált GPU/VRAM nem feltétlenül mérhető. A nagyobb modellhez több memória és megfelelő Ollama-telepítés szükséges." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" VerticalAlignment="Top" Margin="0,8,0,0"/>
+    <DockPanel Grid.Row="7" LastChildFill="False" Margin="0,16,0,0">
       <TextBlock x:Name="ErrorText" Foreground="#FFB86C" VerticalAlignment="Center" Width="350" TextWrapping="Wrap"/>
       <Button Content="Mégse" IsCancel="True" Padding="16,9" Margin="8,0,0,0"/>
       <Button Content="Mentés" IsDefault="True" Click="Save_Click" Padding="20,9" Margin="8,0,0,0" Background="{StaticResource AccentBrush}" Foreground="#07111F"/>
