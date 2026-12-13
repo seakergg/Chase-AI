@@ -18,12 +18,11 @@ public sealed class WorkspaceAgentService
 
     public async Task<AgentStepResult> ExecuteAsync(string response, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))
-            throw new InvalidOperationException("Előbb válassz egy projektmappát a Fájlok / munkaterület gombbal.");
-
         var files = FileBlock.Matches(response).Cast<Match>().ToArray();
         var commands = CommandBlock.Matches(response).Cast<Match>().ToArray();
         if (files.Length == 0 && commands.Length == 0) return new(false, string.Empty);
+        if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))
+            throw new InvalidOperationException("A CHASE eszközhívást adott ki, de nincs kiválasztva elérhető munkamappa.");
         if (files.Length > MaxFilesPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 5 fájl módosítható.");
 
         var results = new List<string>();
