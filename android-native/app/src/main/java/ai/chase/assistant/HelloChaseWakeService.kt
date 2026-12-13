@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.pm.ServiceInfo
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -31,7 +32,12 @@ class HelloChaseWakeService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification("A „Hello Chase” ébresztő aktív."))
+        val initialNotification = buildNotification("A „Hello Chase” ébresztő aktív.")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, initialNotification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } else {
+            startForeground(NOTIFICATION_ID, initialNotification)
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
             updateNotification("Ezen az eszközön nem érhető el helyi beszédfelismerés magyar ébresztéshez.")
