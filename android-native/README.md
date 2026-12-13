@@ -84,3 +84,8 @@ The Android local-model runtime always prepends `ChasePersona.systemInstruction`
 
 ## Visual system
 The native Android UI now uses a unified dark navy foundation with cyan primary actions, violet secondary accents, rounded message surfaces and high-contrast text. The design is intentionally responsive to narrow phone layouts; future iterations will consolidate the crowded top-bar actions into a compact navigation/menu surface rather than reducing the chat area.
+
+
+### CHASE neural-cloud avatar
+
+The Android header includes an optional animated neural-cloud avatar built from a lightweight Compose Canvas network of connected nodes and lines. Toggle it in **Beállítások → Gondolati felhő avatár**; the preference is stored locally on the device.
