@@ -1,5 +1,6 @@
 package ai.chase.assistant
 
+import android.app.Activity
 import android.content.Context
 import java.io.File
 import java.io.FileOutputStream
@@ -19,6 +20,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -385,6 +388,15 @@ private fun ChaseApp() {
     var showGitHub by remember { mutableStateOf(false) }
     var showSkills by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var legalAccepted by remember {
+        mutableStateOf(context.getSharedPreferences("chase-legal", Context.MODE_PRIVATE)
+            .getString("accepted-version", "") == LegalDocuments.VERSION)
+    }
+    var showLegalDocument by remember { mutableStateOf("") }
+    var termsViewed by remember { mutableStateOf(false) }
+    var privacyViewed by remember { mutableStateOf(false) }
+    var termsChecked by remember { mutableStateOf(false) }
+    var privacyChecked by remember { mutableStateOf(false) }
     var showScreenAutomationPermissionDialog by remember { mutableStateOf(false) }
     var showThinkingAvatar by remember { mutableStateOf(context.getSharedPreferences("chase-ui", Context.MODE_PRIVATE).getBoolean("show-thinking-avatar", true)) }
     var helloWakeEnabled by remember { mutableStateOf(context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE).getBoolean("enabled", false)) }
@@ -1004,6 +1016,63 @@ $screenAutomationInstruction
                 }
             },
             confirmButton = { TextButton(onClick = { showSettings = false }) { Text("Bezárás") } }
+        )
+        if (!legalAccepted) AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Üdvözöl a CHASE AI") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Az első használat előtt kérjük, olvasd el és fogadd el mindkét dokumentumot.")
+                    TextButton(onClick = { showLegalDocument = "terms"; termsViewed = true }) { Text("Felhasználási feltételek / ÁSZF megtekintése") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = termsChecked, enabled = termsViewed, onCheckedChange = { termsChecked = it })
+                        Text("Elolvastam és elfogadom a Felhasználási feltételeket.")
+                    }
+                    Divider()
+                    TextButton(onClick = { showLegalDocument = "privacy"; privacyViewed = true }) { Text("Adatvédelmi tájékoztató megtekintése") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = privacyChecked, enabled = privacyViewed, onCheckedChange = { privacyChecked = it })
+                        Text("Elolvastam az Adatvédelmi tájékoztatót.")
+                    }
+                    Text("A CHASE AI fejlesztői előzetes. Az AI-válaszok pontatlanok lehetnek; fontos műveletek előtt mindig ellenőrizd az eredményt. Képernyővezérlés csak külön engedéllyel működik.")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = termsChecked && privacyChecked,
+                    onClick = {
+                        context.getSharedPreferences("chase-legal", Context.MODE_PRIVATE)
+                            .edit().putString("accepted-version", LegalDocuments.VERSION).apply()
+                        legalAccepted = true
+                    }
+                ) { Text("Elfogadom és folytatom") }
+            },
+            dismissButton = {
+                TextButton(onClick = { (context as? Activity)?.finish() }) { Text("Elutasítom és kilépek") }
+            }
+        )
+        if (showLegalDocument == "terms") AlertDialog(
+            onDismissRequest = { showLegalDocument = "" },
+            title = { Text("Felhasználási feltételek") },
+            text = {
+                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                    Text(LegalDocuments.TERMS)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLegalDocument = "" }) { Text("Vissza") } }
+        )
+        if (showLegalDocument == "privacy") AlertDialog(
+            onDismissRequest = { showLegalDocument = "" },
+            title = { Text("Adatvédelmi tájékoztató") },
+            text = {
+                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                    Text(LegalDocuments.PRIVACY)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLegalDocument = "" }) { Text("Vissza") } }
         )
         if (showScreenAutomationPermissionDialog) AlertDialog(
             onDismissRequest = { showScreenAutomationPermissionDialog = false },

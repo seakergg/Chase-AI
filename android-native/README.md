@@ -79,3 +79,9 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 - The service checks a separate app opt-in preference when connecting and disables itself if the user has not confirmed inside CHASE. Python screen tasks are not run unless both the app opt-in is present and the Android service is connected.
 - Declining the prompt leaves screen automation disabled. The user can later start the flow from Settings -> Képernyővezérlés.
 - This opt-in improves transparency and ensures the feature is not active by default. It does not guarantee Play Protect approval; Google independently evaluates app behavior and distribution reputation.
+
+
+## Legal documents
+- The first launch displays mandatory acceptance of the Terms of Service and acknowledgement of the Privacy Policy. The app stores the accepted document version locally and asks again when the version changes.
+- Full documents are maintained at the repository root: `TERMS_OF_SERVICE.md` and `PRIVACY_POLICY.md`.
+- The current privacy notice describes the observed implementation. Before public distribution, the publisher must add its legal identity and direct contact details and verify the legal basis, retention periods and exact third-party processor list with qualified counsel.

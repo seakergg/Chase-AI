@@ -67,3 +67,8 @@ CHASE requests operating-system permissions when needed, keeps credentials out o
 ## Before public release
 
 The current 0.4.3 preview still needs successful release-build verification and hands-on testing on the target Moto G15 and a Windows 11 machine. Android Play Protect assessment, wake-word reliability, microphone routing, battery impact, Windows installer/signing, MSIX packaging and Microsoft Store submission have not been certified. Conversation sync and a genuinely shared cross-platform core are also still future work.
+
+
+## Legal
+- [Terms of Service](TERMS_OF_SERVICE.md)
+- [Privacy Policy](PRIVACY_POLICY.md)
