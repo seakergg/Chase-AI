@@ -11,11 +11,11 @@ public sealed class WorkspaceAgentService
 {
     private const int MaxFilesPerTurn = 10;
     private const int MaxFileBytes = 512 * 1024;
-    private const int MaxCommandsPerTurn = 3;
-    private const int MaxReadBytes = 64 * 1024;
-    private const int MaxSearchFiles = 1000;
-    private const int MaxSearchBytes = 2 * 1024 * 1024;
-    private const int MaxCommandOutputChars = 16000;
+    private const int MaxCommandsPerTurn = 6;
+    private const int MaxReadBytes = 128 * 1024;
+    private const int MaxSearchFiles = 2000;
+    private const int MaxSearchBytes = 4 * 1024 * 1024;
+    private const int MaxCommandOutputChars = 32000;
     private static readonly Regex FileBlock = new(@"<CHASE_FILE\s+path=""([^""]+)"">\r?\n([\s\S]*?)</CHASE_FILE>", RegexOptions.Compiled);
     private static readonly Regex CommandBlock = new(@"<CHASE_COMMAND\s+name=""([^""]+)""\s+args=""([^""]*)""\s*/>", RegexOptions.Compiled);
     private static readonly Regex ReadBlock = new(@"<CHASE_WORKSPACE_READ\s+path=""([^""]+)""\s*/>", RegexOptions.Compiled);
@@ -36,9 +36,9 @@ public sealed class WorkspaceAgentService
         if (string.IsNullOrWhiteSpace(WorkspacePath) || !Directory.Exists(WorkspacePath))
             throw new InvalidOperationException("A CHASE eszközhívást adott ki, de nincs kiválasztva elérhető munkamappa.");
         if (files.Length > MaxFilesPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 10 fájl módosítható.");
-        if (commands.Length > MaxCommandsPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 3 fejlesztői parancs futtatható.");
-        if (reads.Length > 3 || lists.Length > 2 || searches.Length > 1)
-            throw new InvalidOperationException("Olvasási korlát: legfeljebb 3 fájl, 2 mappalista és 1 keresés lépésenként.");
+        if (commands.Length > MaxCommandsPerTurn) throw new InvalidOperationException("Egy lépésben legfeljebb 6 fejlesztői parancs futtatható.");
+        if (reads.Length > 6 || lists.Length > 4 || searches.Length > 2)
+            throw new InvalidOperationException("Olvasási korlát: legfeljebb 6 fájl, 4 mappalista és 2 keresés lépésenként.");
 
         var results = new List<string>();
         foreach (var list in lists) results.Add(ListWorkspace(list.Groups[1].Value));
@@ -56,7 +56,7 @@ public sealed class WorkspaceAgentService
         if (!Directory.Exists(directory)) throw new DirectoryNotFoundException("A megadott munkaterületi mappa nem található.");
         RejectReparsePoint(directory);
         var entries = new List<string>();
-        foreach (var entry in Directory.EnumerateFileSystemEntries(directory).Take(500))
+        foreach (var entry in Directory.EnumerateFileSystemEntries(directory).Take(1000))
         {
             var name = Path.GetFileName(entry);
             if (IsExcludedPath(name)) continue;
@@ -64,11 +64,11 @@ public sealed class WorkspaceAgentService
             if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
             var kind = (attributes & FileAttributes.Directory) != 0 ? "[mappa]" : "[fájl]";
             entries.Add($"{kind} {Path.GetRelativePath(Path.GetFullPath(WorkspacePath), entry).Replace('\\', '/')}");
-            if (entries.Count == 100) break;
+            if (entries.Count == 200) break;
         }
         return $"Mappatartalom ({(string.IsNullOrEmpty(relative) ? "." : relative)}):\n" +
             (entries.Count == 0 ? "(üres vagy csak kizárt elemeket tartalmaz)" : string.Join("\n", entries)) +
-            (entries.Count == 100 ? "\n… a lista 100 elemnél csonkolva." : string.Empty);
+            (entries.Count == 200 ? "\n… a lista 200 elemnél csonkolva." : string.Empty);
     }
 
     private string ReadWorkspaceFile(string relative)
@@ -78,7 +78,7 @@ public sealed class WorkspaceAgentService
         RejectPathAncestors(path);
         if (IsExcludedPath(Path.GetFileName(path))) throw new InvalidOperationException("Ez a fájl biztonsági okból nem olvasható az agenttel.");
         var info = new FileInfo(path);
-        if (info.Length > MaxReadBytes) throw new InvalidOperationException("Egy fájlból legfeljebb 64 KB olvasható be egy lépésben.");
+        if (info.Length > MaxReadBytes) throw new InvalidOperationException("Egy fájlból legfeljebb 128 KB olvasható be egy lépésben.");
         var bytes = File.ReadAllBytes(path);
         if (bytes.Contains((byte)0)) throw new InvalidOperationException("Bináris fájlt az agent nem olvas be.");
         try
@@ -104,7 +104,7 @@ public sealed class WorkspaceAgentService
         var scannedFiles = 0;
         var scannedBytes = 0;
         var truncated = false;
-        while (pending.Count > 0 && scannedFiles < MaxSearchFiles && scannedBytes < MaxSearchBytes && matches.Count < 30)
+        while (pending.Count > 0 && scannedFiles < MaxSearchFiles && scannedBytes < MaxSearchBytes && matches.Count < 60)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var directory = pending.Pop();
@@ -138,7 +138,7 @@ public sealed class WorkspaceAgentService
                     if (bytes.Contains((byte)0)) continue;
                     var content = new UTF8Encoding(false, true).GetString(bytes);
                     var lines = content.Split('\n');
-                    for (var index = 0; index < lines.Length && matches.Count < 30; index++)
+                    for (var index = 0; index < lines.Length && matches.Count < 60; index++)
                     {
                         if (lines[index].Contains(query, StringComparison.OrdinalIgnoreCase))
                         {
@@ -151,7 +151,7 @@ public sealed class WorkspaceAgentService
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
                 catch (DecoderFallbackException) { }
-                if (matches.Count >= 30) { truncated = true; break; }
+                if (matches.Count >= 60) { truncated = true; break; }
             }
         }
         if (pending.Count > 0 || scannedFiles >= MaxSearchFiles || scannedBytes >= MaxSearchBytes) truncated = true;
