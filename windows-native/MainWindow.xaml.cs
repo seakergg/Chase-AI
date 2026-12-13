@@ -11,6 +11,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = new MainViewModel(new OpenAiCompatibleRuntime());
         RefreshProviderStatus();
+        Loaded += MainWindow_Loaded;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
@@ -30,3 +31,19 @@ public partial class MainWindow : Window
         ProviderStatus.Text = $"Végpont: {settings.Endpoint} · Modell: {settings.Model}";
     }
 }
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        var settings = ProviderSettingsStore.Load();
+        var endpoint = ProviderSettingsStore.ValidateEndpoint(settings.Endpoint);
+        if (!endpoint.IsLoopback || endpoint.Scheme != Uri.UriSchemeHttp) return;
+        ProviderStatus.Text = $"CHASE · Ollama modell ellenőrzése: {settings.Model}";
+        try
+        {
+            await OllamaModelManager.EnsureModelAsync(settings.Endpoint, settings.Model);
+            ProviderStatus.Text = $"CHASE · helyi modell készen áll: {settings.Model}";
+        }
+        catch (Exception error)
+        {
+            ProviderStatus.Text = $"CHASE · a modell automatikus letöltése vár: {error.Message}";
+        }
+    }
