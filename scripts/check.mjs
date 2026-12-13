@@ -427,8 +427,8 @@ for (const [label, ok] of [
   ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
   ['no shell command interpolation', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && !windowsAgent.includes('cmd.exe') && !windowsAgent.includes('powershell')],
   ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(4)') && windowsAgent.includes('combined.Length > 12000')],
-  ['multi-step Windows agent loop', windowsAgentVm.includes('for (var step = 0; step < 8; step++)') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
-  ['explicit Windows YOLO opt-in', windowsAgentVm.includes('WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') && windowsAgentVm.includes('WorkspaceAgentEnabled\n                    ? await _workspaceAgent.ExecuteAsync') && windowsAgentUi.includes('IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}"')],
+  ['multi-step Windows agent loop', windowsAgentVm.includes('const int maxAgentSteps = 16') && windowsAgentVm.includes('step < maxAgentSteps') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
+  ['explicit Windows YOLO opt-in', windowsAgentVm.includes('WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath)') && windowsAgentVm.includes('WorkspaceAgentEnabled\n                        ? await _workspaceAgent.ExecuteAsync') && windowsAgentUi.includes('IsChecked="{Binding WorkspaceAgentEnabled, Mode=TwoWay}"')],
   ['Windows Continue button', windowsAgentVm.includes('ContinueAgentCommand') && windowsAgentUi.includes('Content="Folytatás"')],
   ['workspace context sent to model', windowsAgentVm.includes('[CHASE_WORKSPACE]')]
 ]) {
