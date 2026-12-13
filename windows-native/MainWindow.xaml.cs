@@ -30,15 +30,15 @@ public partial class MainWindow : Window
         var settings = ProviderSettingsStore.Load();
         ProviderStatus.Text = $"Végpont: {settings.Endpoint} · Modell: {settings.Model}";
     }
-}
+
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         var settings = ProviderSettingsStore.Load();
-        var endpoint = ProviderSettingsStore.ValidateEndpoint(settings.Endpoint);
-        if (!endpoint.IsLoopback || endpoint.Scheme != Uri.UriSchemeHttp) return;
-        ProviderStatus.Text = $"CHASE · Ollama modell ellenőrzése: {settings.Model}";
         try
         {
+            var endpoint = ProviderSettingsStore.ValidateEndpoint(settings.Endpoint);
+            if (!endpoint.IsLoopback || endpoint.Scheme != Uri.UriSchemeHttp) return;
+            ProviderStatus.Text = $"CHASE · Ollama modell ellenőrzése: {settings.Model}";
             await OllamaModelManager.EnsureModelAsync(settings.Endpoint, settings.Model);
             ProviderStatus.Text = $"CHASE · helyi modell készen áll: {settings.Model}";
         }
@@ -47,3 +47,4 @@ public partial class MainWindow : Window
             ProviderStatus.Text = $"CHASE · a modell automatikus letöltése vár: {error.Message}";
         }
     }
+}
