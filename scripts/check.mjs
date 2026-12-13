@@ -400,3 +400,46 @@ for (const [label, required] of [
     process.exitCode = 1;
   }
 }
+
+
+// Default CHASE personality must be applied to both native clients.
+const androidPersona = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/ChasePersona.kt', 'utf8');
+const windowsPersona = fs.readFileSync('windows-native/Services/ChasePersona.cs', 'utf8');
+const windowsRuntimeSource = fs.readFileSync('windows-native/Services/OpenAiCompatibleRuntime.cs', 'utf8');
+for (const [label, ok] of [
+  ['Android default personality', androidPersona.includes('You are CHASE AI') && androidPersona.includes('Speak naturally and directly in Hungarian')],
+  ['Android personality wired into generation', androidMainActivity.includes('ChasePersona.systemInstruction +')],
+  ['Windows default personality', windowsPersona.includes('You are CHASE AI') && windowsPersona.includes('Take initiative')],
+  ['Windows system prompt sent to provider', windowsRuntimeSource.includes('ChasePersona.SystemInstruction')]
+]) {
+  if (!ok) { console.error('CHASE personality is missing ' + label + '.'); process.exitCode = 1; }
+}
+
+// Windows developer workspace is user-selected, scoped, backed up and command-allowlisted.
+const windowsAgent = fs.readFileSync('windows-native/Services/WorkspaceAgentService.cs', 'utf8');
+const windowsAgentVm = fs.readFileSync('windows-native/ViewModels/MainViewModel.cs', 'utf8');
+const windowsAgentUi = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['explicit workspace folder selection', windowsAgentVm.includes('OpenFolderDialog') && windowsAgentUi.includes('SelectWorkspaceCommand')],
+  ['complete file replacement parser', windowsAgent.includes('<CHASE_FILE') && windowsAgent.includes('</CHASE_FILE>')],
+  ['bounded file write count and size', windowsAgent.includes('MaxFilesPerTurn = 5') && windowsAgent.includes('MaxFileBytes = 256 * 1024')],
+  ['workspace backups', windowsAgent.includes('.chase-backups') && windowsAgent.includes('File.Copy(change.Path, backup, true)')],
+  ['restricted command allowlist', windowsAgent.includes('private static bool IsAllowed') && windowsAgent.includes('args.SequenceEqual(new[] { "build", "apk" })')],
+  ['no shell command interpolation', windowsAgent.includes('UseShellExecute = false') && windowsAgent.includes('start.ArgumentList.Add(arg)') && !windowsAgent.includes('cmd.exe') && !windowsAgent.includes('powershell')],
+  ['bounded process timeout and output', windowsAgent.includes('TimeSpan.FromMinutes(4)') && windowsAgent.includes('combined.Length > 12000')],
+  ['multi-step Windows agent loop', windowsAgentVm.includes('for (var step = 0; step < 8; step++)') && windowsAgentVm.includes('[CHASE_AGENT_CONTINUATION]')],
+  ['Windows Continue button', windowsAgentVm.includes('ContinueAgentCommand') && windowsAgentUi.includes('Content="Folytatás"')],
+  ['workspace context sent to model', windowsAgentVm.includes('[CHASE_WORKSPACE]')]
+]) {
+  if (!ok) { console.error('Windows workspace agent is missing ' + label + '.'); process.exitCode = 1; }
+}
+
+// Android and Windows clients share the same premium dark visual direction.
+const androidTheme = fs.readFileSync('android-native/app/src/main/java/ai/chase/assistant/MainActivity.kt', 'utf8');
+const windowsTheme = fs.readFileSync('windows-native/App.xaml', 'utf8');
+for (const [label, ok] of [
+  ['Android cyan-violet theme', androidTheme.includes('Color(0xFF63E4FF)') && androidTheme.includes('Color(0xFFA78BFA)')],
+  ['Windows gradient glass theme', windowsTheme.includes('LinearGradientBrush') && windowsTheme.includes('CornerRadius') && windowsTheme.includes('#63E4FF')]
+]) {
+  if (!ok) { console.error('CHASE visual overhaul is missing ' + label + '.'); process.exitCode = 1; }
+}
