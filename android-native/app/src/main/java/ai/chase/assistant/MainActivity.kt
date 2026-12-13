@@ -376,6 +376,12 @@ private fun ChaseApp() {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
+    var voiceMode by remember { mutableStateOf(false) }
+    var voiceAutoListen by remember { mutableStateOf(false) }
+    var voiceListening by remember { mutableStateOf(false) }
+    var voiceTurnPending by remember { mutableStateOf(false) }
+    var pendingVoiceSend by remember { mutableStateOf(false) }
+
     val speechRecognizer = remember(context) {
         if (SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
     }
@@ -433,11 +439,6 @@ private fun ChaseApp() {
         if (granted) { voiceAutoListen = true; startVoiceRecognition() } else { voiceAutoListen = false; voiceMode = false; status = "A mikrofonengedély nélkül a hangbevitel nem használható." }
     }
 
-    var voiceMode by remember { mutableStateOf(false) }
-    var voiceAutoListen by remember { mutableStateOf(false) }
-    var voiceListening by remember { mutableStateOf(false) }
-    var voiceTurnPending by remember { mutableStateOf(false) }
-    var pendingVoiceSend by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
     val ttsHolder = remember { arrayOfNulls<TextToSpeech>(1) }
     val tts = remember {
