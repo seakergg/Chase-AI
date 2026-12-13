@@ -1,4 +1,4 @@
-name: CHASE Windows 11 build and portable package
+name: CHASE Windows 11 build and SeakR setup installer
 
 on:
   push:
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   windows-build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,12 +33,30 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Build Windows client
         run: dotnet build windows-native/Chase.Windows.csproj --configuration Release
-      - name: Publish self-contained Windows x64 app
-        run: dotnet publish windows-native/Chase.Windows.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishReadyToRun=true
-      - name: Upload portable Windows x64 package
+      - name: Publish self-contained single-file Windows x64 app
+        run: dotnet publish windows-native/Chase.Windows.csproj --configuration Release --runtime win-x64 --self-contained true --output windows-native/bin/Release/net8.0-windows/win-x64/publish -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=true -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false
+      - name: Upload portable single-file app
         uses: actions/upload-artifact@v4
         with:
-          name: chase-windows-x64-portable
-          path: windows-native/bin/Release/net8.0-windows/win-x64/publish/
+          name: chase-windows-x64-single-file
+          path: windows-native/bin/Release/net8.0-windows/win-x64/publish/CHASE.Windows.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Compile SeakR setup installer
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          & $compiler /Qp windows-native/installer/seakr-setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
+          if (!(Test-Path "artifacts/seakr-setup.exe")) { throw "seakr-setup.exe was not created" }
+      - name: Upload single-file SeakR setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: seakr-setup-exe
+          path: artifacts/seakr-setup.exe
           if-no-files-found: error
           retention-days: 14
