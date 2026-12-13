@@ -236,7 +236,7 @@ const settingsWindow = fs.readFileSync('windows-native/SettingsWindow.xaml', 'ut
 const mainWindow = fs.readFileSync('windows-native/MainWindow.xaml', 'utf8');
 for (const [label, ok] of [
   ['OpenAI-compatible chat completions', providerRuntime.includes('/chat/completions') && providerRuntime.includes('choices')],
-  ['bounded Windows chat history', providerRuntime.includes('TakeLast(20)') && providerRuntime.includes('12000')],
+  ['bounded profile-based Windows chat history', providerRuntime.includes('TakeLast(profile.ContextMessages)') && providerRuntime.includes('profile.MaxCharsPerMessage')],
   ['request cancellation support', providerRuntime.includes('cancellationToken')],
   ['DPAPI current-user encryption', providerStore.includes('DataProtectionScope.CurrentUser') && providerStore.includes('ProtectedData.Protect')],
   ['local-only HTTP policy', providerStore.includes('uri.IsLoopback') && providerStore.includes('HTTPS kell')],
