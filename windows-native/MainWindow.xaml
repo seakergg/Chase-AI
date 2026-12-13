@@ -31,8 +31,8 @@
           <ListBox ItemsSource="{Binding FilteredConversations}" SelectedItem="{Binding CurrentConversation, Mode=TwoWay}" Background="Transparent" BorderThickness="0" MaxHeight="420">
             <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="4,7"/></DataTemplate></ListBox.ItemTemplate>
           </ListBox>
-          <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Programozás" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-          <Button IsEnabled="False" ToolTip="A következő fejlesztési fázisban érkezik" Content="Fájlok" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button Content="Programozási Autopilot" Command="{Binding ProgrammingModeCommand}" ToolTip="Munkamappa kiválasztása és a programozási ügynök bekapcsolása" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+          <Button Content="Fájlok megnyitása" Command="{Binding OpenWorkspaceCommand}" ToolTip="A kiválasztott fejlesztési munkamappa megnyitása a Fájlkezelőben" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <Button Content="Fejlesztési munkamappa" Command="{Binding SelectWorkspaceCommand}" Padding="12,9" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
           <Button Content="Modellbeállítások" Click="Settings_Click" Padding="12,9" HorizontalContentAlignment="Left"/>
         </StackPanel>
