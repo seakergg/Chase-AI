@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using Chase.Windows.Services;
 
 namespace Chase.Windows;
@@ -12,6 +13,12 @@ public partial class SettingsWindow : Window
         EndpointBox.Text = settings.Endpoint;
         ModelBox.Text = settings.Model;
         ApiKeyBox.Password = settings.ApiKey;
+        EngineStrengthBox.SelectedIndex = settings.EngineStrength switch
+        {
+            "balanced" => 0,
+            "maximum" => 2,
+            _ => 1
+        };
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -22,7 +29,10 @@ public partial class SettingsWindow : Window
             {
                 Endpoint = EndpointBox.Text,
                 Model = ModelBox.Text,
-                ApiKey = ApiKeyBox.Password
+                ApiKey = ApiKeyBox.Password,
+                EngineStrength = EngineStrengthBox.SelectedItem is ComboBoxItem selected && selected.Tag is string profile
+                    ? profile
+                    : "strong"
             });
             DialogResult = true;
             Close();
