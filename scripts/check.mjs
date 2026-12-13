@@ -530,7 +530,7 @@ if (!windowsAgent.includes('var staged = new List<(string Target, string Temp)>(
 }
 
 // Autopilot can review its patch without exposing arbitrary Git operations.
-if (!autopilotService.includes('SequenceEqual(new[] { "diff", "--check" })') || !autopilotService.includes('SequenceEqual(new[] { "diff", "--stat" })') || !autopilotPersona.includes('inspect the diff summary')) {
+if (!autopilotService.includes('SequenceEqual(new[] { "diff", "--check" })') || !autopilotService.includes('SequenceEqual(new[] { "diff", "--stat" })') || !autopilotService.includes('SequenceEqual(new[] { "diff", "--name-only" })') || !autopilotService.includes('"--unified=3"') || !autopilotPersona.includes('inspect the changed-file list')) {
   console.error('Windows Autopilot is missing bounded patch review commands.');
   process.exitCode = 1;
 }
