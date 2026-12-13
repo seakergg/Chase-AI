@@ -6,6 +6,8 @@ namespace Chase.Windows;
 
 public partial class SettingsWindow : Window
 {
+    private readonly HardwareRecommendation _recommendation;
+
     public SettingsWindow()
     {
         InitializeComponent();
@@ -19,7 +21,31 @@ public partial class SettingsWindow : Window
             "maximum" => 2,
             _ => 1
         };
+
+        _recommendation = HardwareAdvisor.DetectAndRecommend();
+        HardwareSummaryText.Text = _recommendation.HardwareSummary;
+        RecommendationText.Text = $"Ajánlott modell: {_recommendation.Model} · motorprofil: {ProfileLabel(_recommendation.EngineStrength)}";
+        RecommendationExplanationText.Text = _recommendation.Explanation;
     }
+
+    private void ApplyRecommendation_Click(object sender, RoutedEventArgs e)
+    {
+        ModelBox.Text = _recommendation.Model;
+        EngineStrengthBox.SelectedIndex = _recommendation.EngineStrength switch
+        {
+            "balanced" => 0,
+            "maximum" => 2,
+            _ => 1
+        };
+        ErrorText.Text = "Az ajánlás alkalmazva. Mentéshez kattints a Mentés gombra.";
+    }
+
+    private static string ProfileLabel(string profile) => profile switch
+    {
+        "balanced" => "Kiegyensúlyozott",
+        "maximum" => "Maximum",
+        _ => "Erős"
+    };
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
