@@ -35,6 +35,7 @@
       <TextBlock x:Name="RecommendationText" Foreground="{StaticResource PrimaryText}" Margin="0,5,0,0" TextWrapping="Wrap"/>
       <TextBlock x:Name="RecommendationExplanationText" Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
       <Button Content="Ajánlott modell és profil alkalmazása" Click="ApplyRecommendation_Click" HorizontalAlignment="Left" Padding="12,7" Margin="0,8,0,0" Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}" BorderBrush="{StaticResource PanelBorder}"/>
+      <Button Content="Modell letöltése / ellenőrzése Ollamával" Click="DownloadModel_Click" HorizontalAlignment="Left" Padding="12,7" Margin="0,7,0,0" Background="{StaticResource AccentBrush}" Foreground="#07111F"/>
     </StackPanel>
     <CheckBox x:Name="ShowThinkingAvatarBox" Grid.Row="5" Content="CHASE gondolati felhő avatár megjelenítése" Foreground="{StaticResource PrimaryText}" Margin="0,0,0,12" VerticalAlignment="Center"/>
     <StackPanel Grid.Row="6" Margin="0,0,0,10">
