@@ -462,3 +462,20 @@ for (const [label, ok] of [
 ]) {
   if (!ok) { console.error('Windows inference strength is missing ' + label + '.'); process.exitCode = 1; }
 }
+
+
+// Windows model recommendation must inspect real host resources and remain explicitly user-applied.
+const hardwareAdvisor = fs.readFileSync('windows-native/Services/HardwareAdvisor.cs', 'utf8');
+const hardwareSettings = fs.readFileSync('windows-native/SettingsWindow.xaml.cs', 'utf8');
+const hardwareUi = fs.readFileSync('windows-native/SettingsWindow.xaml', 'utf8');
+for (const [label, ok] of [
+  ['physical RAM detection through Windows API', hardwareAdvisor.includes('GlobalMemoryStatusEx') && hardwareAdvisor.includes('TotalPhysical') && hardwareAdvisor.includes('AvailPhys')],
+  ['logical CPU and OS architecture detection', hardwareAdvisor.includes('Environment.ProcessorCount') && hardwareAdvisor.includes('RuntimeInformation.OSArchitecture')],
+  ['resource-tiered model recommendations', hardwareAdvisor.includes('qwen2.5:1.5b') && hardwareAdvisor.includes('qwen3:4b') && hardwareAdvisor.includes('qwen3:8b') && hardwareAdvisor.includes('qwen3:14b')],
+  ['recommendation does not assume GPU VRAM', hardwareAdvisor.includes('dedikált GPU/VRAM') && hardwareAdvisor.includes('nem minden gépen kérdezhető le megbízhatóan')],
+  ['hardware summary shown in settings', hardwareSettings.includes('HardwareSummaryText.Text') && hardwareUi.includes('HardwareSummaryText')],
+  ['recommendation applied only on explicit click', hardwareSettings.includes('ApplyRecommendation_Click') && hardwareUi.includes('Click="ApplyRecommendation_Click"')],
+  ['user can still manually select model', hardwareUi.includes('x:Name="ModelBox"') && hardwareSettings.includes('ModelBox.Text = _recommendation.Model')]
+]) {
+  if (!ok) { console.error('Windows hardware model advisor is missing ' + label + '.'); process.exitCode = 1; }
+}
