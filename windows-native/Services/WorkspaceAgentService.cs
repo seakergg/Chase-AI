@@ -328,7 +328,7 @@ public sealed class WorkspaceAgentService
             RedirectStandardError = true,
             CreateNoWindow = true
         };
-        if (OperatingSystem.IsWindows() && name is "npm" or "flutter")
+        if (OperatingSystem.IsWindows() && name is "npm" or "flutter" or "gradle" or "mvn")
         {
             // These tools are commonly installed as .cmd/.bat launchers on Windows.
             // The command and every argument are fixed by IsAllowed; arbitrary shell input is never accepted.
@@ -336,7 +336,7 @@ public sealed class WorkspaceAgentService
             start.ArgumentList.Add("/d");
             start.ArgumentList.Add("/s");
             start.ArgumentList.Add("/c");
-            var launcher = name == "npm" ? "npm.cmd" : "flutter.bat";
+            var launcher = name switch { "npm" => "npm.cmd", "flutter" => "flutter.bat", "gradle" => "gradle.bat", _ => "mvn.cmd" };
             start.ArgumentList.Add(launcher + " " + string.Join(" ", args));
         }
         else
@@ -427,6 +427,13 @@ public sealed class WorkspaceAgentService
             return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "build" });
         if (name.Equals("go", StringComparison.OrdinalIgnoreCase))
             return args.SequenceEqual(new[] { "test", "./..." }) || args.SequenceEqual(new[] { "build", "./..." });
+        if (name.Equals("gradle", StringComparison.OrdinalIgnoreCase))
+            return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "build" }) ||
+                args.SequenceEqual(new[] { "check" }) || args.SequenceEqual(new[] { "assembleDebug" }) ||
+                args.SequenceEqual(new[] { "assembleRelease" });
+        if (name.Equals("mvn", StringComparison.OrdinalIgnoreCase))
+            return args.SequenceEqual(new[] { "test" }) || args.SequenceEqual(new[] { "package" }) ||
+                args.SequenceEqual(new[] { "verify" }) || args.SequenceEqual(new[] { "compile" });
         if (name.Equals("git", StringComparison.OrdinalIgnoreCase))
         {
             if (args.SequenceEqual(new[] { "status", "--short" }) ||
