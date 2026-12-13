@@ -20,13 +20,13 @@ This is the native Kotlin + Jetpack Compose Android application. The earlier web
 - GitHub workspace supports fine-grained personal access tokens, repository listing, folder browsing, text-file editing and explicit commit confirmation to the selected repository's default branch. Tokens are encrypted with an AES-GCM key held by Android Keystore; they are not written to source files or logs. Use the minimum repository permissions: Metadata read-only and Contents read/write. OAuth/device-flow sign-in and branch creation are not implemented yet.
 
 ## Runtime notes
-- This is the first functional JNI inference integration; it must still pass the Android CI build and be tested on physical devices before being called release-ready.
+- The Android workflow builds both a debug APK and an unsigned release APK artifact. A completed successful workflow and physical-device tests are still required before calling the app release-ready.
 - The initial backend uses CPU inference. GPU offload and hardware-specific memory tuning are subsequent stages. Token streaming is implemented but still requires Android CI and physical-device validation.
 - GGUF compatibility depends on the architecture and operators supported by the pinned llama.cpp revision. Large models may exceed device memory; start with a small quantized model.
 - The runtime does not bypass Android permissions, hardware limits, or model/provider policies.
 
 ## Build
-The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Android SDK, NDK and CMake, builds the native APK and uploads it as an artifact.
+The GitHub Actions workflow `.github/workflows/android-debug.yml` installs Android SDK, NDK and CMake, builds both debug and unsigned release APKs, and uploads separate artifacts. The release APK is not signed for Play Store distribution.
 
 
 ## Native skills
@@ -52,7 +52,7 @@ The Programming screen includes an opt-in YOLO switch. When enabled, the model m
 - The user can disable call mode or stop speech. Android audio routing determines whether playback and microphone input use the phone or a connected Bluetooth headset.
 - The PDF action extracts selectable text with PDFBox and queues it to TextToSpeech in bounded chunks. Password-protected PDFs and image-only/scanned PDFs are not supported yet; scanned documents still need OCR. Very large documents are bounded by a one-million-character extraction cap.
 - Common exact counting requests such as “számolj el ezerig” are handled deterministically from 1 to 1,000 rather than relying on a language model's output-token budget. Other open-ended long answers still depend on the selected model's context and generation limits.
-- These features require Android CI validation and physical-device testing. They are not yet release-certified.
+- These features require successful Android CI validation and physical-device testing. They are not yet release-certified.
 
 
 ## Hello Chase wake phrase
@@ -89,3 +89,12 @@ The native Android UI now uses a unified dark navy foundation with cyan primary 
 ### CHASE neural-cloud avatar
 
 The Android header includes an optional animated neural-cloud avatar built from a lightweight Compose Canvas network of connected nodes and lines. Toggle it in **Beállítások → Gondolati felhő avatár**; the preference is stored locally on the device.
+
+
+## Preview package version 0.4.2
+
+The Android Gradle project uses versionCode 5 / versionName 0.4.2. The workflow uploads:
+- `chase-android-debug`: debug APK for installation and testing.
+- `chase-android-release-unsigned`: optimized unsigned release APK for local validation only.
+
+Neither artifact is signed for public store distribution. Install and test the debug build first on the Moto G15; offline Hungarian recognition, background microphone behavior, heat and battery use must be checked on the actual device.
