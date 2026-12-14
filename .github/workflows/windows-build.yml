@@ -60,3 +60,15 @@ jobs:
           path: artifacts/seakr-setup.exe
           if-no-files-found: error
           retention-days: 14
+      - name: Publish latest Windows builds to the download hub
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+        shell: pwsh
+        run: |
+          gh release view chase-latest --repo seakergg/SeakR-Chase_AI-download 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create chase-latest --repo seakergg/SeakR-Chase_AI-download --title "CHASE AI — Latest successful builds" --notes "Automatically updated after successful CHASE AI builds." --prerelease
+            if ($LASTEXITCODE -ne 0) { throw "Could not create download-hub release" }
+          }
+          gh release upload chase-latest "artifacts/seakr-setup.exe#CHASE-AI-Setup.exe" "windows-native/bin/Release/net8.0-windows/win-x64/publish/CHASE.Windows.exe#CHASE-AI-Portable.exe" --repo seakergg/SeakR-Chase_AI-download --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload Windows builds to download hub" }
