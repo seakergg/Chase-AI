@@ -706,7 +706,7 @@ for (const [label, ok] of [
   ['Windows self-contained x64 publish', windowsWorkflowText.includes('--runtime win-x64 --self-contained true') && windowsWorkflowText.includes('chase-windows-x64-single-file')],
   ['Android preview version matches package version', Number(/versionCode = (\\d+)/.exec(androidGradleText)?.[1]) >= 1 && /versionName = "([^"]+)"/.exec(androidGradleText)?.[1] === JSON.parse(fs.readFileSync('package.json', 'utf8')).version],
   ['Automation manifest label override', automationManifest.includes('tools:replace="android:label"')],
-  ['Windows preview version matches package version', /<Version>([^<]+)<\\/Version>/.exec(windowsProjectText)?.[1] === JSON.parse(fs.readFileSync('package.json', 'utf8')).version],
+  ['Windows preview version matches package version', windowsProjectText.match(/<Version>([^<]+)<\\/Version>/)?.[1] === JSON.parse(fs.readFileSync('package.json', 'utf8')).version],
   ['Unsigned/store readiness disclosed', rootReadmeText.includes('unsigned') && rootReadmeText.includes('not an MSIX') && rootReadmeText.includes('Microsoft Store submission package')],
   ['Device validation disclosed', rootReadmeText.includes('hands-on testing') && rootReadmeText.includes('target Android') && rootReadmeText.includes('Windows 11 devices')]
 ]) {
