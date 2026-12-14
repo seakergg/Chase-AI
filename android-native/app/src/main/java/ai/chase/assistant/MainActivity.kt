@@ -415,15 +415,23 @@ private class ModelLibrary(context: Context) {
 }
 
 class MainActivity : ComponentActivity() {
+    private val wakeIntentVersion = androidx.compose.runtime.mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ChaseApp() }
+        setContent { ChaseApp(wakeIntentVersion = wakeIntentVersion.intValue) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        wakeIntentVersion.intValue++
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChaseApp() {
+private fun ChaseApp(wakeIntentVersion: Int) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val library = remember { ModelLibrary(context) }
     val history = remember { ChatHistoryStore(context) }
@@ -550,11 +558,12 @@ private fun ChaseApp() {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(wakeIntentVersion) {
         val wakePrefs = context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE)
         if (wakePrefs.getBoolean("triggered", false)) {
             wakePrefs.edit().remove("triggered").apply()
             context.stopService(Intent(context, HelloChaseWakeService::class.java))
+            wakePrefs.edit().putBoolean("enabled", false).apply()
             helloWakeEnabled = false
             voiceMode = true
             voiceAutoListen = true
