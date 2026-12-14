@@ -704,11 +704,11 @@ for (const [label, ok] of [
   ['Android Standard debug APK artifact', androidWorkflowText.includes(':app:assembleStandardDebug') && androidWorkflowText.includes('chase-android-standard')],
   ['Android unsigned release APK artifacts for both editions', androidWorkflowText.includes(':app:assembleStandardRelease') && androidWorkflowText.includes(':app:assembleAutomationRelease') && androidWorkflowText.includes('chase-android-standard-release-unsigned') && androidWorkflowText.includes('chase-android-automation-release-unsigned')],
   ['Windows self-contained x64 publish', windowsWorkflowText.includes('--runtime win-x64 --self-contained true') && windowsWorkflowText.includes('chase-windows-x64-single-file')],
-  ['Android preview version', androidGradleText.includes('versionCode = 7') && androidGradleText.includes('versionName = "0.4.4"')],
+  ['Android preview version matches package version', Number(/versionCode = (\\d+)/.exec(androidGradleText)?.[1]) >= 1 && /versionName = "([^"]+)"/.exec(androidGradleText)?.[1] === JSON.parse(fs.readFileSync('package.json', 'utf8')).version],
   ['Automation manifest label override', automationManifest.includes('tools:replace="android:label"')],
-  ['Windows preview version', windowsProjectText.includes('<Version>0.4.4</Version>')],
-  ['Unsigned/store readiness disclosed', rootReadmeText.includes('unsigned') && rootReadmeText.includes('not an MSIX/MS Store submission package')],
-  ['Device validation disclosed', rootReadmeText.includes('hands-on testing') && rootReadmeText.includes('Moto G15')]
+  ['Windows preview version matches package version', /<Version>([^<]+)<\\/Version>/.exec(windowsProjectText)?.[1] === JSON.parse(fs.readFileSync('package.json', 'utf8')).version],
+  ['Unsigned/store readiness disclosed', rootReadmeText.includes('unsigned') && rootReadmeText.includes('not an MSIX') && rootReadmeText.includes('Microsoft Store submission package')],
+  ['Device validation disclosed', rootReadmeText.includes('hands-on testing') && rootReadmeText.includes('target Android') && rootReadmeText.includes('Windows 11 devices')]
 ]) {
   if (!ok) {
     console.error('Preview release packaging is missing ' + label + '.');
