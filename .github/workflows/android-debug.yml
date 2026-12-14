@@ -1,6 +1,100 @@
+name: CHASE native Android builds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chase-native-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      DOWNLOAD_REPO_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Build Standard debug APK (no AccessibilityService)
+        working-directory: android-native
+        run: gradle --no-daemon :app:assembleStandardDebug
+
+      - name: Upload Standard installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: chase-android-standard
+          path: android-native/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Automation debug APK
+        working-directory: android-native
+        run: gradle --no-daemon :app:assembleAutomationDebug
+
+      - name: Upload Automation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: chase-android-automation
+          path: android-native/app/build/outputs/apk/automation/debug/app-automation-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Standard release APK
+        working-directory: android-native
+        run: gradle --no-daemon :app:assembleStandardRelease
+
+      - name: Upload unsigned Standard release
+        uses: actions/upload-artifact@v4
+        with:
+          name: chase-android-standard-release-unsigned
+          path: android-native/app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Automation release APK
+        working-directory: android-native
+        run: gradle --no-daemon :app:assembleAutomationRelease
+
+      - name: Upload unsigned Automation release
+        uses: actions/upload-artifact@v4
+        with:
+          name: chase-android-automation-release-unsigned
+          path: android-native/app/build/outputs/apk/automation/release/app-automation-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish latest Android APKs to the download hub
+        if: env.DOWNLOAD_REPO_TOKEN != ''
         env:
-          GH_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+          GH_TOKEN: ${{ env.DOWNLOAD_REPO_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
