@@ -54,7 +54,8 @@ for (const [label, required] of [
   ['automatic submission after recognition', "$('composer').requestSubmit()"],
   ['automatic answer speech', 'if(callMode&&callAnswerToSpeak)'],
   ['resume listening after browser speech', 'if(callMode)startVoiceCallListening()'],
-  ['call-mode cancellation control', "callMode=false;$('voiceCall').setAttribute('aria-pressed','false')"]
+  ['call-mode cancellation control', "callMode=false;$('voiceCall').setAttribute('aria-pressed','false')"],
+  ['foreground-only microphone cleanup', "if(document.visibilityState==='hidden'){if(callMode)endCallMode()}"]
 ]) {
   if (!html.includes(required)) {
     console.error('site/index.html is missing ' + label + '.');
