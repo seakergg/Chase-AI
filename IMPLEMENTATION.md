@@ -20,6 +20,13 @@
 - Always-on/background listening, headset gesture activation, native Android actions, cloud sync, desktop-native tools, and a distributable Android release are not implemented yet.
 - This is a standalone preview, not a finished Android or desktop application.
 
+## Browser preview call mode
+- Added an explicit **Hívás mód** toggle for a foreground, user-started, Hungarian voice conversation.
+- Recognized speech is submitted automatically after the recognition service ends the turn; the assistant reply is spoken, then listening resumes while call mode remains enabled.
+- The user can end the session at any time. The microphone is not active in the background; ending the session, hiding the page, or leaving the page stops speech output.
+- A no-speech timeout retries listening; permission/service errors end call mode and show a status message.
+- Browser speech recognition and speech synthesis availability vary by browser/device. This preview behavior is not a guarantee of full-duplex audio or always-on listening.
+
 ## Optional speech output
 Assistant messages expose a per-message **Felolvasás** control only when the browser provides `speechSynthesis`. Playback uses the `hu-HU` language tag, prefers an installed Hungarian voice when available, and is user-initiated only. The same control stops the active utterance. Playback is cancelled when a new prompt is submitted, the user switches conversations, or the page is hidden/unloaded. Browser/WebView support and voice availability vary by device; native Android TTS is not yet implemented or device-tested.
 
