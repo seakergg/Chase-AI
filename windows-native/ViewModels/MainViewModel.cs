@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text;
 using System.ComponentModel;
 using System.IO;
 using System.Diagnostics;
@@ -36,6 +37,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         NewChatCommand = new RelayCommand(StartNewChat, () => !IsBusy);
         DeleteChatCommand = new RelayCommand(DeleteCurrentChat, () => !IsBusy && CurrentConversation is not null);
         RenameChatCommand = new RelayCommand(RenameCurrentChat, () => !IsBusy && CurrentConversation is not null && !string.IsNullOrWhiteSpace(RenameTitle));
+        ExportChatCommand = new RelayCommand(ExportCurrentChat, () => !IsBusy && CurrentConversation is { Messages.Count: > 0 });
         SelectWorkspaceCommand = new RelayCommand(SelectWorkspace, () => !IsBusy);
         ContinueAgentCommand = new RelayCommand(ContinueAgent, () => !IsBusy && AgentContinuationAvailable && WorkspaceAgentEnabled && !string.IsNullOrWhiteSpace(WorkspacePath));
         ProgrammingModeCommand = new RelayCommand(EnableProgrammingMode, () => !IsBusy);
@@ -55,6 +57,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<ChatConversation> Conversations { get; } = [];
     public ICollectionView FilteredConversations { get; }
     public ICommand RenameChatCommand { get; }
+    public ICommand ExportChatCommand { get; }
     public ICommand SelectWorkspaceCommand { get; }
     public ICommand ContinueAgentCommand { get; }
     public ICommand ProgrammingModeCommand { get; }
@@ -106,6 +109,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             (DeleteChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             RenameTitle = value?.Title ?? string.Empty;
             (RenameChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
+            (ExportChatCommand as RelayCommand)?.NotifyCanExecuteChanged();
             AgentContinuationAvailable = value?.AgentContinuationPending == true;
             if (value is not null) Status = value.AgentContinuationPending ? "Félbehagyott Autopilot feladat · folytatásra vár" : value.Title;
         }
@@ -147,6 +151,41 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (query.Length == 0) return true;
         return conversation.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase)
             || conversation.Messages.Any(message => message.Content.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private void ExportCurrentChat()
+    {
+        if (IsBusy || CurrentConversation is null || CurrentConversation.Messages.Count == 0) return;
+        var conversation = CurrentConversation;
+        var safeName = string.Concat(conversation.Title.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch)).Trim();
+        var dialog = new SaveFileDialog
+        {
+            Title = "CHASE beszélgetés exportálása",
+            FileName = string.IsNullOrWhiteSpace(safeName) ? "CHASE-beszelgetes" : safeName,
+            DefaultExt = ".md",
+            Filter = "Markdown dokumentum (*.md)|*.md|Szövegfájl (*.txt)|*.txt",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var markdown = new StringBuilder();
+            markdown.Append("# ").AppendLine(conversation.Title);
+            markdown.AppendLine();
+            foreach (var message in conversation.Messages)
+            {
+                markdown.Append("## ").AppendLine(message.Role == "user" ? "Te" : "CHASE");
+                markdown.AppendLine();
+                markdown.AppendLine(message.Content);
+                markdown.AppendLine();
+            }
+            File.WriteAllText(dialog.FileName, markdown.ToString(), new System.Text.UTF8Encoding(false));
+            Status = "Beszélgetés exportálva: " + Path.GetFileName(dialog.FileName);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Status = "Az exportálás nem sikerült: " + error.Message;
+        }
     }
 
     private void RenameCurrentChat()
