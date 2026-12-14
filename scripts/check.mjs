@@ -46,6 +46,22 @@ for (const [label, required] of [
   }
 }
 
+// Browser preview call mode must submit voice turns, speak the reply, and resume listening only while enabled.
+for (const [label, required] of [
+  ['visible call-mode control', 'id="voiceCall"'],
+  ['call-mode state', 'callMode=false'],
+  ['hands-free listening restart', 'async function startVoiceCallListening()'],
+  ['automatic submission after recognition', "$('composer').requestSubmit()"],
+  ['automatic answer speech', 'if(callMode&&callAnswerToSpeak)'],
+  ['resume listening after browser speech', 'if(callMode)startVoiceCallListening()'],
+  ['call-mode cancellation control', "callMode=false;$('voiceCall').setAttribute('aria-pressed','false')"]
+]) {
+  if (!html.includes(required)) {
+    console.error('site/index.html is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
 // Browser dictation callbacks must ignore results from cancelled sessions.
 for (const [label, required] of [
   ['session-aware browser dictation start', 'async function startBrowserVoice(session)'],
