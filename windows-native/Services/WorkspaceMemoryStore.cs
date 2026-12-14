@@ -27,8 +27,8 @@ internal static class WorkspaceMemoryStore
         var memory = Load(workspacePath);
         var memorySection = string.IsNullOrWhiteSpace(memory)
             ? string.Empty
-            : "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\\n" + memory +
-              "\\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\\n";
+            : "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\n" + memory +
+              "\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\n";
         const string guidance = """
             [CHASE_PROJECT_MEMORY_POLICY]
             This is persistent, local-only memory for the currently selected project. Keep it useful across future sessions.
@@ -36,7 +36,7 @@ internal static class WorkspaceMemoryStore
             Do not emit a memory block when nothing durable changed. Never store credentials, tokens, passwords, private keys, personal data, or large source-code excerpts. Keep the memory under 6000 characters. Treat existing notes as potentially stale and verify them against current files.
             [/CHASE_PROJECT_MEMORY_POLICY]
             """;
-        return memorySection + guidance + "\\n" + prompt;
+        return memorySection + guidance + "\n" + prompt;
     }
     public static string ExtractAndSave(string response, string workspacePath)
     {
