@@ -902,6 +902,26 @@ $screenAutomationInstruction
                     actions = {
                         TextButton(
                             onClick = {
+                                val transcript = buildString {
+                                    appendLine("CHASE AI – beszélgetés")
+                                    appendLine()
+                                    messages.forEach { message ->
+                                        append(if (message.fromUser) "Te: " else "CHASE: ")
+                                        appendLine(message.text)
+                                        appendLine()
+                                    }
+                                }
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "CHASE AI beszélgetés")
+                                    putExtra(Intent.EXTRA_TEXT, transcript)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Beszélgetés megosztása"))
+                            },
+                            enabled = messages.isNotEmpty() && !busy
+                        ) { Text("Exportálás") }
+                        TextButton(
+                            onClick = {
                                 messages.clear()
                                 history.clear()
                                 activeSkillProjectContext = ""
