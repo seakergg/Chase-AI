@@ -92,7 +92,7 @@ jobs:
           retention-days: 14
 
       - name: Publish latest Android APKs to the download hub
-        if: github.event_name != 'pull_request' && env.DOWNLOAD_REPO_TOKEN != ''
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.DOWNLOAD_REPO_TOKEN != ''
         env:
           GH_TOKEN: ${{ env.DOWNLOAD_REPO_TOKEN }}
         shell: bash
