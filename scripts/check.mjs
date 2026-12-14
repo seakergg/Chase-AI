@@ -55,7 +55,7 @@ for (const [label, required] of [
   ['automatic answer speech', 'if(callMode&&callAnswerToSpeak)'],
   ['resume listening after browser speech', 'if(callMode)startVoiceCallListening()'],
   ['call-mode cancellation control', "callMode=false;$('voiceCall').setAttribute('aria-pressed','false')"],
-  ['foreground-only microphone cleanup', "if(document.visibilityState==='hidden'){if(callMode)endCallMode()}"]
+  ['foreground-only microphone cleanup', "if(document.visibilityState==='hidden'){if(callMode)endCallMode();else stopSpeech()}"]
 ]) {
   if (!html.includes(required)) {
     console.error('site/index.html is missing ' + label + '.');
