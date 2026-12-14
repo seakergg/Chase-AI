@@ -63,6 +63,20 @@ for (const [label, required] of [
   }
 }
 
+// Conversation-style prompt must stay natural in both text and voice interactions.
+for (const [label, required] of [
+  ['natural conversational persona', 'természetes, figyelmes, gördülékeny beszélgetőtárs'],
+  ['context-aware replies', 'vedd figyelembe az előző üzeneteket'],
+  ['concise casual chat', 'Hétköznapi csevegésben válaszolj röviden'],
+  ['voice-friendly spoken language', 'Hangmódban különösen használj beszélt nyelvi'],
+  ['no forced conversation continuation', 'ne erőltesd a beszélgetés folytatását']
+]) {
+  if (!html.includes(required)) {
+    console.error('site/index.html is missing ' + label + '.');
+    process.exitCode = 1;
+  }
+}
+
 // Browser dictation callbacks must ignore results from cancelled sessions.
 for (const [label, required] of [
   ['session-aware browser dictation start', 'async function startBrowserVoice(session)'],
