@@ -25,11 +25,19 @@ internal static class WorkspaceMemoryStore
     public static string AddToPrompt(string prompt, string workspacePath)
     {
         var memory = Load(workspacePath);
-        if (string.IsNullOrWhiteSpace(memory)) return prompt;
-        return "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\n" + memory +
-            "\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\nUse this as potentially stale project context; verify important details against current files.\n" + prompt;
+        var memorySection = string.IsNullOrWhiteSpace(memory)
+            ? string.Empty
+            : "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\\n" + memory +
+              "\\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\\n";
+        const string guidance = """
+            [CHASE_PROJECT_MEMORY_POLICY]
+            This is persistent, local-only memory for the currently selected project. Keep it useful across future sessions.
+            When you discover or change durable project facts (architecture, important paths, build commands, user requirements, completed work, unresolved work), emit one concise <CHASE_MEMORY>...</CHASE_MEMORY> block containing the UPDATED complete memory, preserving still-valid prior facts and removing obsolete ones.
+            Do not emit a memory block when nothing durable changed. Never store credentials, tokens, passwords, private keys, personal data, or large source-code excerpts. Keep the memory under 6000 characters. Treat existing notes as potentially stale and verify them against current files.
+            [/CHASE_PROJECT_MEMORY_POLICY]
+            """;
+        return memorySection + guidance + "\\n" + prompt;
     }
-
     public static string ExtractAndSave(string response, string workspacePath)
     {
         var match = MemoryBlock.Match(response);
