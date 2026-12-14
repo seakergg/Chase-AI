@@ -24,6 +24,8 @@ jobs:
   windows-build:
     runs-on: windows-latest
     timeout-minutes: 40
+    env:
+      DOWNLOAD_REPO_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,8 +63,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publish latest Windows builds to the download hub
+        if: env.DOWNLOAD_REPO_TOKEN != ''
         env:
-          GH_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+          GH_TOKEN: ${{ env.DOWNLOAD_REPO_TOKEN }}
         shell: pwsh
         run: |
           gh release view chase-latest --repo seakergg/SeakR-Chase_AI-download 2>$null
