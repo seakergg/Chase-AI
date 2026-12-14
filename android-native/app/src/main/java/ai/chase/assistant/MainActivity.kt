@@ -427,6 +427,11 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         wakeIntentVersion.intValue++
     }
+
+    override fun onResume() {
+        super.onResume()
+        wakeIntentVersion.intValue++
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -560,6 +565,7 @@ private fun ChaseApp(wakeIntentVersion: Int) {
 
     LaunchedEffect(wakeIntentVersion) {
         val wakePrefs = context.getSharedPreferences("chase-wake", Context.MODE_PRIVATE)
+        helloWakeEnabled = wakePrefs.getBoolean("enabled", false)
         if (wakePrefs.getBoolean("triggered", false)) {
             wakePrefs.edit().remove("triggered").apply()
             context.stopService(Intent(context, HelloChaseWakeService::class.java))
