@@ -23,7 +23,7 @@
 ## Browser preview call mode
 - Added an explicit **Hívás mód** toggle for a foreground, user-started, Hungarian voice conversation.
 - Recognized speech is submitted automatically after the recognition service ends the turn; the assistant reply is spoken, then listening resumes while call mode remains enabled.
-- The user can end the session at any time. The microphone is not active in the background; ending the session, hiding the page, or leaving the page stops speech output.
+- The user can end the session at any time. The microphone is not active in the background; ending the session, hiding the page, or leaving the page stops both microphone capture and speech output.
 - A no-speech timeout retries listening; permission/service errors end call mode and show a status message.
 - Browser speech recognition and speech synthesis availability vary by browser/device. This preview behavior is not a guarantee of full-duplex audio or always-on listening.
 
