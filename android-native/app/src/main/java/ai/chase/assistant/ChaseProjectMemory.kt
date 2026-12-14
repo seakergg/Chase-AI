@@ -15,14 +15,19 @@ object ChaseProjectMemory {
     )
 
     fun addToPrompt(context: Context, prompt: String): String {
-        val key = workspaceKey(context) ?: return prompt
-        val memory = context.getSharedPreferences("chase-project-memory", Context.MODE_PRIVATE)
+        val key = workspaceKey(context)
+        val memory = if (key == null) "" else context.getSharedPreferences("chase-project-memory", Context.MODE_PRIVATE)
             .getString("memory_$key", null)?.take(MAX_MEMORY_CHARS).orEmpty()
-        if (memory.isBlank()) return prompt
-        return "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\n$memory\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\n" +
-            "Treat this as potentially stale project context and verify important details against current files.\n$prompt"
+        val memorySection = if (memory.isBlank()) "" else
+            "[CHASE_PERSISTENT_WORKSPACE_MEMORY]\n$memory\n[/CHASE_PERSISTENT_WORKSPACE_MEMORY]\n"
+        val guidance = """[CHASE_PROJECT_MEMORY_POLICY]
+This is a persistent, local-only memory for the currently selected project. Keep it useful across future sessions.
+When you discover or change durable project facts (architecture, important paths, build commands, user requirements, completed work, unresolved work), emit one concise <CHASE_MEMORY>...</CHASE_MEMORY> block containing the UPDATED complete memory, preserving still-valid prior facts and removing obsolete ones.
+Do not emit a memory block when nothing durable changed. Never store credentials, tokens, passwords, private keys, personal data, or large source-code excerpts. Keep the memory under 6000 characters. Treat existing notes as potentially stale and verify them against current files.
+[/CHASE_PROJECT_MEMORY_POLICY]
+"""
+        return memorySection + guidance + prompt
     }
-
     fun extractAndSave(context: Context, response: String): String {
         val match = memoryBlock.find(response) ?: return response
         val proposed = match.groupValues[1].trim()
