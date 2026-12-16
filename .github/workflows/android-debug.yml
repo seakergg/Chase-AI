@@ -43,6 +43,9 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
+      - name: Validate and repair Android launcher PNG resources
+        run: python3 scripts/repair_android_launcher_png.py
+
       - name: Build Standard debug APK (no AccessibilityService)
         working-directory: android-native
         run: gradle --no-daemon :app:assembleStandardDebug
